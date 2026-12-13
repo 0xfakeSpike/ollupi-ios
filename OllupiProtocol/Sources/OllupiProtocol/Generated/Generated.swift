@@ -3,7 +3,7 @@
 //   swift run -c release OllupiProtocolCodegen \
 //     contract/protocol.schema.json Sources/OllupiProtocol/Generated/Generated.swift
 //
-// Contract sha256: 1689193cb604b547f3308479f208c96c2ee9e44cc50916d8e4b6db600ebaea16
+// Contract sha256: 8e2fd7ac3acf5d8431373b687c651ce8d89c66f2728dbccdd859ea9a99caa2d2
 
 import Foundation
 
@@ -15,6 +15,7 @@ public enum AgentRole: String, Codable, Hashable, Sendable, CaseIterable {
     case exploreSubAgent = "explore-sub-agent"
     case verifySubAgent = "verify-sub-agent"
     case hubMainAgent = "hub-main-agent"
+    case radarMainAgent = "radar-main-agent"
 }
 
 // swift-mark: Annotations
@@ -926,6 +927,21 @@ public enum Decision: String, Codable, Hashable, Sendable, CaseIterable {
     case acceptForSession
     case acceptAlways
     case decline
+}
+
+// swift-mark: Decisions
+public struct Decisions: Codable, Hashable, Sendable {
+    public var items: [RadarDecision]
+
+    public init(
+        items: [RadarDecision]
+    ) {
+        self.items = items
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case items
+    }
 }
 
 // swift-mark: DeltaNotification
@@ -2272,6 +2288,7 @@ public struct ItemRow: Codable, Hashable, Sendable {
     public var completedAt: JSONValue?
     public var contextStats: ContextStats?
     public var error: String?
+    public var fromRadar: Bool?
     public var id: String
     public var input: Input?
     public var launchItemId: String?
@@ -2302,6 +2319,7 @@ public struct ItemRow: Codable, Hashable, Sendable {
         completedAt: JSONValue? = nil,
         contextStats: ContextStats? = nil,
         error: String? = nil,
+        fromRadar: Bool? = nil,
         id: String,
         input: Input? = nil,
         launchItemId: String? = nil,
@@ -2331,6 +2349,7 @@ public struct ItemRow: Codable, Hashable, Sendable {
         self.completedAt = completedAt
         self.contextStats = contextStats
         self.error = error
+        self.fromRadar = fromRadar
         self.id = id
         self.input = input
         self.launchItemId = launchItemId
@@ -2362,6 +2381,7 @@ public struct ItemRow: Codable, Hashable, Sendable {
         case completedAt
         case contextStats
         case error
+        case fromRadar
         case id
         case input
         case launchItemId
@@ -3369,6 +3389,21 @@ public enum PreviewKind: String, Codable, Hashable, Sendable, CaseIterable {
     case binary
 }
 
+// swift-mark: Projects
+public struct Projects: Codable, Hashable, Sendable {
+    public var workspace: String?
+
+    public init(
+        workspace: String? = nil
+    ) {
+        self.workspace = workspace
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case workspace
+    }
+}
+
 // swift-mark: ProviderModel
 public struct ProviderModel: Codable, Hashable, Sendable {
     public var calls: Int?
@@ -3397,6 +3432,129 @@ public struct ProviderModel: Codable, Hashable, Sendable {
         case limits
         case name
         case thinking
+    }
+}
+
+// swift-mark: RadarDecision
+public struct RadarDecision: Codable, Hashable, Sendable {
+    public var id: String
+    public var reason: String
+    public var workspaces: [String]
+
+    public init(
+        id: String,
+        reason: String,
+        workspaces: [String]
+    ) {
+        self.id = id
+        self.reason = reason
+        self.workspaces = workspaces
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case reason
+        case workspaces
+    }
+}
+
+// swift-mark: RadarItem
+public struct RadarItem: Codable, Hashable, Sendable {
+    public var post: RadarPost
+    public var reason: String?
+    public var seenAt: Int
+    public var targets: [RadarTarget]?
+
+    public init(
+        post: RadarPost,
+        reason: String? = nil,
+        seenAt: Int,
+        targets: [RadarTarget]? = nil
+    ) {
+        self.post = post
+        self.reason = reason
+        self.seenAt = seenAt
+        self.targets = targets
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case post
+        case reason
+        case seenAt
+        case targets
+    }
+}
+
+// swift-mark: RadarLogResult
+public struct RadarLogResult: Codable, Hashable, Sendable {
+    public var connection: String
+    public var items: [RadarItem]
+
+    public init(
+        connection: String,
+        items: [RadarItem]
+    ) {
+        self.connection = connection
+        self.items = items
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case connection
+        case items
+    }
+}
+
+// swift-mark: RadarPost
+public struct RadarPost: Codable, Hashable, Sendable {
+    public var author: String
+    public var id: String
+    public var photos: Int?
+    public var published: String?
+    public var text: String
+
+    public init(
+        author: String,
+        id: String,
+        photos: Int? = nil,
+        published: String? = nil,
+        text: String
+    ) {
+        self.author = author
+        self.id = id
+        self.photos = photos
+        self.published = published
+        self.text = text
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case author
+        case id
+        case photos
+        case published
+        case text
+    }
+}
+
+// swift-mark: RadarTarget
+public struct RadarTarget: Codable, Hashable, Sendable {
+    public var reason: String
+    public var threadId: String
+    public var workspaceId: String
+
+    public init(
+        reason: String,
+        threadId: String,
+        workspaceId: String
+    ) {
+        self.reason = reason
+        self.threadId = threadId
+        self.workspaceId = workspaceId
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case reason
+        case threadId
+        case workspaceId
     }
 }
 
@@ -5861,6 +6019,7 @@ public enum WorkspaceKind: String, Codable, Hashable, Sendable, CaseIterable {
     case project
     case hub
     case scratch
+    case radar
 }
 
 // swift-mark: WorkspaceLinkRepositoryParams
@@ -6150,6 +6309,7 @@ public enum MethodsName {
     public static let modelList = "model/list"
     public static let presenceRecord = "presence/record"
     public static let presenceSummary = "presence/summary"
+    public static let radarLog = "radar/log"
     public static let search = "search"
     public static let settingsRead = "settings/read"
     public static let settingsUpdate = "settings/update"
@@ -6198,6 +6358,7 @@ public enum MethodsName {
     public static let workspaceResolve = "workspace/resolve"
     public static let workspaceStage = "workspace/stage"
     public static let workspaceStartHub = "workspace/startHub"
+    public static let workspaceStartRadar = "workspace/startRadar"
     public static let workspaceStatFile = "workspace/statFile"
     public static let workspaceUnstage = "workspace/unstage"
     public static let workspaceUpdateInstructions = "workspace/updateInstructions"

@@ -83,9 +83,9 @@ Update Contract.protocolSHA256 with the digest printed by the generator.
 
 ## Simulator release
 
-The [1.0.0 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.0)
+The [1.0.1 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.1)
 includes a build for the arm64 iOS Simulator on Apple Silicon. Use Xcode
-with an iOS 27 simulator and an [Ollupi v0.35.40 gateway](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.40).
+with an iOS 27 simulator and an [Ollupi v0.35.41 gateway](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.41).
 Unzip the archive, boot the simulator, and run the following in the extracted directory.
 
 ```sh
