@@ -245,7 +245,6 @@ private struct WorkspaceDrawer: View {
 
 struct AgentHome: View {
     @Environment(GatewayController.self) private var controller
-    @State private var history = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -258,52 +257,9 @@ struct AgentHome: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { history = true } label: { Image(systemName: "clock.arrow.circlepath") }
-                    .accessibilityLabel("Super Agent 历史对话")
-                    .disabled(controller.startingAgent)
-            }
-            if controller.agentDetail.threadId != nil {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        controller.agentDetail.reset()
-                        controller.agentError = nil
-                    } label: { Image(systemName: "square.and.pencil") }
-                    .accessibilityLabel("新建 Super Agent 对话")
-                }
-            }
-        }
-        .sheet(isPresented: $history) {
-            NavigationStack {
-                List {
-                    if let phase = controller.threadList.phase {
-                        SyncHint(phase.rawValue)
-                    }
-                    if let error = controller.threadList.error {
-                        Text(error).foregroundStyle(.red)
-                        Button("重试") { Task { await controller.refresh() } }
-                    }
-                    ForEach(controller.agentThreads) { row in
-                        Button {
-                            history = false
-                            Task { await controller.openAgent(row.id) }
-                        } label: {
-                            ThreadRowView(thread: row, workspace: "Super Agent", hasDraft: !(controller.drafts[row.id] ?? "").isEmpty)
-                        }.buttonStyle(.plain)
-                    }
-                }
-                .overlay {
-                    if controller.agentThreads.isEmpty && controller.threadList.error == nil {
-                        if !controller.threadList.isLoading && !controller.threadList.hasMore {
-                            ContentUnavailableView("还没有历史对话", systemImage: "clock")
-                        }
-                    }
-                }
-                .navigationTitle("历史对话").navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) { Button("完成") { history = false } }
-                }
+        .onChange(of: controller.agentDraft) { _, text in
+            if text.isEmpty && !controller.startingAgent && controller.agentDetail.threadId == nil {
+                Task { await controller.syncAgent() }
             }
         }
     }
@@ -325,21 +281,6 @@ struct AgentHome: View {
                             suggestion("安排接下来的工作", "calendar")
                         }.padding(.top, 14)
                         Spacer(minLength: 16)
-                        if let recent = controller.agentThreads.first {
-                            Button {
-                                Task { await controller.openAgent(recent.id) }
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: "clock.arrow.circlepath")
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text("继续上次对话").font(.caption).foregroundStyle(.secondary)
-                                        Text(recent.title.isEmpty ? "未命名对话" : recent.title).foregroundStyle(.primary).lineLimit(1)
-                                    }
-                                    Spacer()
-                                    Image(systemName: "chevron.right").font(.caption)
-                                }.padding(.vertical, 12).contentShape(Rectangle())
-                            }.disabled(controller.startingAgent || !controller.isConnected)
-                        }
                     }.frame(minHeight: geo.size.height, alignment: .leading).padding(.horizontal, 22)
                 }.scrollDismissesKeyboard(.interactively)
             }

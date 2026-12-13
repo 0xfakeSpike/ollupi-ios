@@ -48,6 +48,13 @@ fields. After a successful handshake the profile is saved in the device
 Keychain. Changing the saved address clears the credential fields.
 Use the menu in the thread list to disconnect or refresh.
 
+## Super Agent
+
+The Super Agent tab resumes your current conversation across iOS and Desktop
+when both use the same gateway and user. The first message creates it.
+Ollupi v0.35.44 keeps one current conversation even when two devices send
+at once. Existing conversations remain searchable in Desktop.
+
 ## Conversation models
 
 Ask Super Agent to list the available models, dispatch work with a specific
@@ -83,9 +90,9 @@ Update Contract.protocolSHA256 with the digest printed by the generator.
 
 ## Simulator release
 
-The [1.0.1 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.1)
+The [1.0.2 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.2)
 includes a build for the arm64 iOS Simulator on Apple Silicon. Use Xcode
-with an iOS 27 simulator and an [Ollupi v0.35.41 gateway](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.41).
+with an iOS 27 simulator and an [Ollupi v0.35.44 gateway](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.44).
 Unzip the archive, boot the simulator, and run the following in the extracted directory.
 
 ```sh

@@ -51,9 +51,13 @@ func superAgentFirstMessage() async throws {
     ))
     let hub = try await client.startHub()
     #expect(hub.kind == .hub)
+    #expect(try await client.currentHubThread(workspaceID: hub.id) == nil)
     let id = UUID().uuidString.lowercased()
     let row = try await client.startConversation(workspaceID: hub.id, id: id, text: "汇总进展")
     #expect(row.id == id)
     #expect(row.workspaceId == hub.id)
+    #expect(try await client.currentHubThread(workspaceID: hub.id)?.id == id)
+    let other = try await client.startConversation(workspaceID: hub.id, id: UUID().uuidString.lowercased(), text: "继续")
+    #expect(other.id == id)
     await client.close()
 }

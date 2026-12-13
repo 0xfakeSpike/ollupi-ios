@@ -25,6 +25,7 @@ func main() {
 		date := "2026-12-13T00:00:00.123456789Z"
 		settings := M{"permissions": M{}}
 		t := M{"id": "t", "title": "Test", "createdAt": date, "updatedAt": date, "status": "idle", "settings": settings, "workspaceId": "w"}
+		hubRows := []M{}
 		for {
 			k, b, e := c.Read(ctx)
 			if e != nil {
@@ -55,7 +56,15 @@ func main() {
 			case "model/list":
 				v = M{"seq": 1, "default": "main/test", "data": []M{{"name": "test", "connection": "main/test"}, {"name": "review", "connection": "main/review"}}}
 			case "thread/list":
-				v = M{"seq": 1, "hasMore": false, "data": []M{t}}
+				params, _ := m["params"].(M)
+				if params["workspaceId"] == "hub" {
+					if params["limit"] != float64(1) {
+						return
+					}
+					v = M{"seq": 1, "hasMore": false, "data": hubRows}
+				} else {
+					v = M{"seq": 1, "hasMore": false, "data": []M{t}}
+				}
 			case "thread/start":
 				params, _ := m["params"].(M)
 				if params["workspaceId"] == "hub" {
@@ -70,7 +79,10 @@ func main() {
 					}
 					row["id"] = first["threadId"]
 					row["workspaceId"] = "hub"
-					v = M{"thread": row}
+					if len(hubRows) == 0 {
+						hubRows = append(hubRows, row)
+					}
+					v = M{"thread": hubRows[0]}
 					break
 				}
 				v = M{"thread": t}

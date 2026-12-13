@@ -347,6 +347,15 @@ public actor GatewayClient {
         return result.workspace
     }
 
+    /// The global conversation list is paged and may still contain cached rows.
+    public func currentHubThread(workspaceID: String) async throws -> ThreadRow? {
+        let page = try await threadList(workspaceId: workspaceID, limit: 1)
+        return page.data.first {
+            $0.workspaceId == workspaceID && $0.parentThreadId == nil && $0.hubHistory != true
+                && ($0.archivedAt == nil || $0.archivedAt == .null)
+        }
+    }
+
     public func startConversation(workspaceID: String, id: String, text: String) async throws -> ThreadRow {
         let first = TurnStartParams(input: [UserInput(text: text, type: "text")], threadId: id)
         let result: ThreadResult = try await request(

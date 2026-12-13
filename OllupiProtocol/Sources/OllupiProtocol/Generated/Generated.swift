@@ -3,7 +3,7 @@
 //   swift run -c release OllupiProtocolCodegen \
 //     contract/protocol.schema.json Sources/OllupiProtocol/Generated/Generated.swift
 //
-// Contract sha256: 8e2fd7ac3acf5d8431373b687c651ce8d89c66f2728dbccdd859ea9a99caa2d2
+// Contract sha256: 0eaabc88149ca17656f5eed5362415580625dad7327a05986a6307ebc010a1e7
 
 import Foundation
 
@@ -3535,6 +3535,44 @@ public struct RadarPost: Codable, Hashable, Sendable {
     }
 }
 
+// swift-mark: RadarRouteParams
+public struct RadarRouteParams: Codable, Hashable, Sendable {
+    public var postId: String
+    public var threadId: String
+    public var workspaceId: String
+
+    public init(
+        postId: String,
+        threadId: String,
+        workspaceId: String
+    ) {
+        self.postId = postId
+        self.threadId = threadId
+        self.workspaceId = workspaceId
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case postId
+        case threadId
+        case workspaceId
+    }
+}
+
+// swift-mark: RadarRouteResult
+public struct RadarRouteResult: Codable, Hashable, Sendable {
+    public var targets: [RadarTarget]
+
+    public init(
+        targets: [RadarTarget]
+    ) {
+        self.targets = targets
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case targets
+    }
+}
+
 // swift-mark: RadarTarget
 public struct RadarTarget: Codable, Hashable, Sendable {
     public var reason: String
@@ -4716,6 +4754,7 @@ public struct ThreadRow: Codable, Hashable, Sendable {
     public var archivedAt: JSONValue?
     public var createdAt: Date
     public var environmentId: String?
+    public var hubHistory: Bool?
     public var id: String
     public var nextConnection: String?
     public var parentItemId: String?
@@ -4733,6 +4772,7 @@ public struct ThreadRow: Codable, Hashable, Sendable {
         archivedAt: JSONValue? = nil,
         createdAt: Date,
         environmentId: String? = nil,
+        hubHistory: Bool? = nil,
         id: String,
         nextConnection: String? = nil,
         parentItemId: String? = nil,
@@ -4749,6 +4789,7 @@ public struct ThreadRow: Codable, Hashable, Sendable {
         self.archivedAt = archivedAt
         self.createdAt = createdAt
         self.environmentId = environmentId
+        self.hubHistory = hubHistory
         self.id = id
         self.nextConnection = nextConnection
         self.parentItemId = parentItemId
@@ -4767,6 +4808,7 @@ public struct ThreadRow: Codable, Hashable, Sendable {
         case archivedAt
         case createdAt
         case environmentId
+        case hubHistory
         case id
         case nextConnection
         case parentItemId
@@ -6310,6 +6352,7 @@ public enum MethodsName {
     public static let presenceRecord = "presence/record"
     public static let presenceSummary = "presence/summary"
     public static let radarLog = "radar/log"
+    public static let radarRoute = "radar/route"
     public static let search = "search"
     public static let settingsRead = "settings/read"
     public static let settingsUpdate = "settings/update"

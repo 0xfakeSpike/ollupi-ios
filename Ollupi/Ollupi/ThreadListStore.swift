@@ -149,7 +149,7 @@ final class ThreadListStore {
     func upsert(_ row: ThreadRow) {
         changed.insert(row.id)
         defer { persist() }
-        guard row.archivedAt == nil || row.archivedAt == .null else {
+        guard row.hubHistory != true, row.archivedAt == nil || row.archivedAt == .null else {
             remove(threadId: row.id)
             return
         }

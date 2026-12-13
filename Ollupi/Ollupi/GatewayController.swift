@@ -17,7 +17,7 @@ final class GatewayController {
     var agentDraft = ""
     var agentError: String?
     private(set) var startingAgent = false
-    private var agentRequest: (text: String, id: String)?
+    private var agentRequest: (text: String, id: String, thread: ThreadRow?)?
     private var pendingSettings: ConnectionSettings?
     private var sending: Set<String> = []
     private var retries: [String: (text: String, connection: String?, id: String)] = [:]
@@ -26,9 +26,9 @@ final class GatewayController {
     let threadList = ThreadListStore()
     let threadDetail = ThreadDetailStore()
     let agentDetail = ThreadDetailStore()
-    var agentThreads: [ThreadRow] {
-        threadList.threads.filter { isHub($0.workspaceId) || $0.role == .hubMainAgent }
-            .sorted { $0.updatedAt > $1.updatedAt }
+    private var agentVersion = 0
+    private var activeHub: WorkspaceRow? {
+        threadList.workspaces.first { $0.kind == .hub && ($0.archivedAt == nil || $0.archivedAt == .null) }
     }
 
     /// Approvals and user-input questions waiting on this client.
@@ -188,15 +188,16 @@ final class GatewayController {
         refreshVersion += 1
         let version = refreshVersion
         let task = Task {
-            let open = [threadDetail, agentDetail].map { ($0, $0.threadId, $0.revision) }
+            let open = threadDetail.threadId
+            let revision = threadDetail.revision
             await threadList.reload(client: current)
             guard client === current, version == refreshVersion, threadList.error == nil else { return }
-            for (store, id, revision) in open {
-                guard client === current, version == refreshVersion else { return }
-                guard let id, id == store.threadId, revision == store.revision, !store.isLoading else { continue }
-                if store.visible { await store.load(client: current, threadId: id) }
-                else { store.needsRefresh = true }
+            if let open, open == threadDetail.threadId, revision == threadDetail.revision, !threadDetail.isLoading {
+                if threadDetail.visible { await threadDetail.load(client: current, threadId: open) }
+                else { threadDetail.needsRefresh = true }
             }
+            guard client === current, version == refreshVersion else { return }
+            await syncAgent(refresh: true)
             guard client === current, version == refreshVersion else { return }
             threadList.continueInBackground(client: current)
             lastSync = Date()
@@ -231,6 +232,7 @@ final class GatewayController {
         switch event {
         case .workspaceChanged(let note):
             threadList.upsertWorkspace(note.workspace)
+            if note.workspace.kind == .hub { Task { await syncAgent() } }
         case .other(let method, _) where method == NotificationsName.settingsChanged:
             // Account defaults can change independently of the provider catalog.
             Task { await reloadModels() }
@@ -242,9 +244,16 @@ final class GatewayController {
             if let thread = note.thread {
                 threadList.upsert(thread)
                 deliver(event, to: note.threadId)
+                if isHub(thread.workspaceId) && thread.parentThreadId == nil {
+                    let current = thread.hubHistory != true && (thread.archivedAt == nil || thread.archivedAt == .null)
+                    if current != (agentDetail.threadId == thread.id) {
+                        Task { await syncAgent() }
+                    }
+                }
             } else {
                 threadList.remove(threadId: note.threadId)
                 if threadDetail.threadId == note.threadId { path = [] }
+                if agentDetail.threadId == note.threadId { agentVersion += 1 }
                 agentDetail.forget(note.threadId)
                 threadDetail.forget(note.threadId)
             }
@@ -278,7 +287,34 @@ final class GatewayController {
 
     // MARK: Workspaces and threads
 
-    func openAgent(_ id: String) async {
+    // Resolve by workspace even when the hub is outside the global list's first page.
+    // Leave a first draft visible if the other device starts while we type.
+    func syncAgent(refresh: Bool = false) async {
+        guard let client, !startingAgent else { return }
+        agentVersion += 1
+        let version = agentVersion
+        guard let hub = activeHub else {
+            agentError = nil
+            agentDetail.reset()
+            return
+        }
+        do {
+            let row = try await client.currentHubThread(workspaceID: hub.id)
+            guard self.client === client, version == agentVersion, !startingAgent else { return }
+            guard let row else {
+                agentError = nil
+                agentDetail.reset()
+                return
+            }
+            if agentDetail.threadId == nil && !agentDraft.isEmpty { return }
+            if refresh || agentDetail.threadId != row.id { await openAgent(row.id) }
+        } catch {
+            guard self.client === client, version == agentVersion else { return }
+            agentError = "无法加载 Super Agent：\(error.localizedDescription)"
+        }
+    }
+
+    private func openAgent(_ id: String) async {
         guard let client else { return }
         agentError = nil
         await agentDetail.load(client: client, threadId: id)
@@ -302,14 +338,13 @@ final class GatewayController {
     func sendToAgent() async -> Bool {
         let text = agentDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let client, isConnected, !startingAgent, !text.isEmpty else { return false }
+        agentVersion += 1
         startingAgent = true
         agentError = nil
         defer { startingAgent = false }
         do {
             let hub: WorkspaceRow
-            if let existing = threadList.workspaces.first(where: {
-                $0.kind == .hub && ($0.archivedAt == nil || $0.archivedAt == .null)
-            }) {
+            if let existing = activeHub {
                 hub = existing
             } else {
                 hub = try await client.startHub()
@@ -317,18 +352,34 @@ final class GatewayController {
                 threadList.upsertWorkspace(hub)
             }
             guard hub.kind == .hub else { throw GatewayError.protocolError("服务器未提供 Super Agent 工作区") }
-            let id: String
-            if let request = agentRequest, request.text == text { id = request.id }
-            else { id = UUID().uuidString.lowercased() }
-            agentRequest = (text, id)
-            let row = try await client.startConversation(workspaceID: hub.id, id: id, text: text)
+            // Retry the original operation even when an interrupted start has
+            // since appeared in thread/list. Its UUID is the idempotency key.
+            if agentRequest?.text != text {
+                let current = try await client.currentHubThread(workspaceID: hub.id)
+                guard self.client === client else { return false }
+                agentRequest = (text, UUID().uuidString.lowercased(), current)
+            }
+            guard let request = agentRequest else { return false }
+            let row: ThreadRow
+            if let current = request.thread {
+                _ = try await client.turnStart(threadId: current.id, input: [UserInput(text: text, type: "text")],
+                                               clientRequestId: request.id)
+                row = current
+            } else {
+                row = try await client.startConversation(workspaceID: hub.id, id: request.id, text: text)
+            }
             guard self.client === client else { return false }
             if agentDraft.trimmingCharacters(in: .whitespacesAndNewlines) == text { agentDraft = "" }
             agentRequest = nil
-            threadList.upsert(row)
-            await openAgent(row.id)
+            if row.hubHistory == true || (row.archivedAt != nil && row.archivedAt != .null) {
+                agentDetail.reset()
+                Task { await syncAgent() }
+            } else {
+                await openAgent(row.id)
+            }
             return true
         } catch {
+            guard self.client === client else { return false }
             agentError = "未能确认发送，草稿已保留。\(error.localizedDescription)"
             return false
         }
