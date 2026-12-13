@@ -108,6 +108,10 @@ private struct ThreadRowView: View {
                 case .waitingOnClient: Label("等待客户端", systemImage: "desktopcomputer").foregroundStyle(.purple)
                 case .idle: EmptyView()
                 }
+                if thread.role == .radarMainAgent || thread.title.hasPrefix("Radar · @") {
+                    Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(Color.lagoon)
+                        .accessibilityLabel("Radar")
+                }
                 Text(workspace).foregroundStyle(workspace == "Super Agent" ? Color.lagoon : Color.secondary).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 0)
                 Text(thread.updatedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
@@ -224,12 +228,13 @@ private struct WorkspaceDrawer: View {
 
     private func workspaceButton(_ id: String?, _ title: String) -> some View {
         let selected = list.selectedWorkspaceId == id
+        let radar = list.workspaces.contains { $0.id == id && $0.kind == .radar }
         return Button {
             list.selectedWorkspaceId = id
             sidebar = false
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: id == nil ? "square.grid.2x2" : "folder").frame(width: 22)
+                Image(systemName: id == nil ? "square.grid.2x2" : radar ? "dot.radiowaves.left.and.right" : "folder").frame(width: 22)
                 Text(title).lineLimit(2).multilineTextAlignment(.leading)
                 Spacer()
                 if selected { Image(systemName: "checkmark").font(.footnote.bold()) }

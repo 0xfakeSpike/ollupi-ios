@@ -3,7 +3,7 @@
 //   swift run -c release OllupiProtocolCodegen \
 //     contract/protocol.schema.json Sources/OllupiProtocol/Generated/Generated.swift
 //
-// Contract sha256: 0eaabc88149ca17656f5eed5362415580625dad7327a05986a6307ebc010a1e7
+// Contract sha256: d00ecd24983d7749aaff6492335bf137720db31f055efb5de33ded9e91a5645a
 
 import Foundation
 
@@ -2898,7 +2898,9 @@ public struct MemoryStatus: Codable, Hashable, Sendable {
     public var lastSkip: MemorySkip?
     public var lastSuccess: JSONValue?
     public var nextAttempt: JSONValue?
+    public var pendingReviews: Int?
     public var pendingTurns: Int
+    public var reviewRetired: Int?
     public var skipped: Int
 
     public init(
@@ -2909,7 +2911,9 @@ public struct MemoryStatus: Codable, Hashable, Sendable {
         lastSkip: MemorySkip? = nil,
         lastSuccess: JSONValue? = nil,
         nextAttempt: JSONValue? = nil,
+        pendingReviews: Int? = nil,
         pendingTurns: Int,
+        reviewRetired: Int? = nil,
         skipped: Int
     ) {
         self.active = active
@@ -2919,7 +2923,9 @@ public struct MemoryStatus: Codable, Hashable, Sendable {
         self.lastSkip = lastSkip
         self.lastSuccess = lastSuccess
         self.nextAttempt = nextAttempt
+        self.pendingReviews = pendingReviews
         self.pendingTurns = pendingTurns
+        self.reviewRetired = reviewRetired
         self.skipped = skipped
     }
 
@@ -2931,7 +2937,9 @@ public struct MemoryStatus: Codable, Hashable, Sendable {
         case lastSkip
         case lastSuccess
         case nextAttempt
+        case pendingReviews
         case pendingTurns
+        case reviewRetired
         case skipped
     }
 }
@@ -6346,6 +6354,7 @@ public enum MethodsName {
     public static let memoryForget = "memory/forget"
     public static let memoryList = "memory/list"
     public static let memoryMove = "memory/move"
+    public static let memoryReview = "memory/review"
     public static let memoryStatus = "memory/status"
     public static let memoryUpdate = "memory/update"
     public static let modelList = "model/list"

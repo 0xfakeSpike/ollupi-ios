@@ -14,6 +14,10 @@ struct ThreadDetailView: View {
     @State private var loadingOlder = false
     let detail: ThreadDetailStore
 
+    private var isRadar: Bool {
+        detail.thread?.role == .radarMainAgent
+    }
+
     private var isAgent: Bool {
         if detail === controller.agentDetail { return true }
         guard let thread = detail.thread else { return false }
@@ -51,16 +55,20 @@ struct ThreadDetailView: View {
                 Button("回答问题", systemImage: "questionmark.bubble") { activeInput = input }
                     .buttonStyle(.bordered)
             }
-            if let active = detail.activeTurn, !detail.showingCache {
+            HStack(spacing: 10) {
+                if detail.thread != nil { modelMenu }
+                Spacer(minLength: 0)
+                if let active = detail.activeTurn, !detail.showingCache {
                 HStack {
                     ProgressView().controlSize(.small)
-                    Text("任务进行中 · \(active.model.name)").lineLimit(1).foregroundStyle(.secondary)
-                    Spacer()
+                    Text(active.status == .queued ? "排队中" : "运行中").foregroundStyle(.secondary).lineLimit(1).accessibilityLabel("当前模型 \(active.model.name)")
                     Button("停止", systemImage: "stop.circle.fill") { Task { await controller.interrupt(in: detail) } }
+                        .labelStyle(.iconOnly).font(.title2).tint(.red)
+                        .frame(minWidth: 44, minHeight: 44)
                         .disabled(!controller.isConnected)
-                }.font(.subheadline).padding(.horizontal, 22)
-            }
-            if detail.thread != nil { modelMenu }
+                }.font(.subheadline).layoutPriority(1)
+                }
+            }.padding(.leading, 20).padding(.trailing, 12)
             Composer(isAgent: isAgent, text: Binding(get: { controller.drafts[threadID] ?? "" }, set: { controller.drafts[threadID] = $0 }),
                      sending: controller.isSending(threadID),
                      ready: controller.isConnected && !detail.isLoading && detail.thread != nil) {
@@ -125,20 +133,20 @@ struct ThreadDetailView: View {
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: "sparkles")
-                    Text("下一轮 · \(current?.name ?? connection)").lineLimit(1)
+                    Text(current?.name ?? connection).lineLimit(1)
                     if current == nil && controller.models != nil { Text("不可用") }
                     Image(systemName: "chevron.down")
-                }.font(.subheadline).frame(minHeight: 40)
+                }.font(.subheadline).frame(minHeight: 44).accessibilityLabel("下一轮模型 \(current?.name ?? connection)")
             }
             .disabled(choices.isEmpty || !controller.isConnected || detail.isLoading || controller.isSending(threadID))
-            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22)
+
         }
     }
 
     private var timeline: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     if detail.hasMore {
                         Button(loadingOlder ? "加载中…" : "加载更早的消息") {
                             loadingOlder = true
@@ -146,11 +154,9 @@ struct ThreadDetailView: View {
                             Task { await controller.loadOlderItems(in: detail); loadingOlder = false }
                         }.font(.subheadline).frame(maxWidth: .infinity).disabled(loadingOlder || detail.isLoading)
                     }
-                    ForEach(detail.items) { item in
-                        ItemRowView(item: item, isAgent: isAgent).id(item.id)
-                    }
+                    ConversationRows(items: detail.items, isAgent: isAgent, isRadar: isRadar)
                     Color.clear.frame(height: 1).id("timeline-bottom")
-                }.padding(.horizontal, 20).padding(.top, 16)
+                }.padding(.horizontal, 18).padding(.top, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -166,7 +172,7 @@ struct ThreadDetailView: View {
             .onChange(of: detail.items.last?.id) { _, _ in
                 if following && !reading { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
             }
-            .onChange(of: detail.items.last?.text?.utf8.count) { _, _ in
+            .onChange(of: detail.items.last?.type == .agentMessage ? detail.items.last?.text?.utf8.count : nil) { _, _ in
                 if following && !reading { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -198,7 +204,7 @@ struct Composer: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 6) {
             TextField(isAgent ? "给 Super Agent 发消息" : "给 Ollupi 发消息", text: $text, axis: .vertical)
-                .lineLimit(1...6).padding(.leading, 14).padding(.vertical, 12)
+                .lineLimit(1...5).padding(.leading, 14).padding(.vertical, 12)
             Button(action: onSend) {
                 Group {
                     if sending { ProgressView() }
@@ -211,6 +217,6 @@ struct Composer: View {
         .padding(5)
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 27))
         .overlay(RoundedRectangle(cornerRadius: 27).stroke(.primary.opacity(0.08)))
-        .padding(.horizontal, 16).padding(.vertical, 8)
+        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 8)
     }
 }

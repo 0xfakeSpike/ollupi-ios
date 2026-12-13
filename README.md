@@ -55,6 +55,18 @@ when both use the same gateway and user. The first message creates it.
 Ollupi v0.35.44 keeps one current conversation even when two devices send
 at once. Existing conversations remain searchable in Desktop.
 
+## Reading conversations on iPhone
+
+Version 1.0.3 (build 4) uses the Ollupi v0.35.46 gateway contract.
+Tap the activity summary to inspect tool calls, reasoning and context updates.
+Failure counts stay visible when the summary is collapsed. The latest reply,
+agent reports, errors and outstanding questions or approvals remain separate.
+Use the copy icon on a reply to copy its original text, including Markdown.
+
+Radar handoffs show the source account, post excerpt and photo count when
+available. Tap the source link to open the original post or expand the card
+to see the routing reason and complete handoff.
+
 ## Conversation models
 
 Ask Super Agent to list the available models, dispatch work with a specific
