@@ -1,0 +1,6955 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AgentRole": {
+      "type": "string",
+      "enum": [
+        "full-main-agent",
+        "compact-main-agent",
+        "general-sub-agent",
+        "explore-sub-agent",
+        "verify-sub-agent",
+        "hub-main-agent"
+      ]
+    },
+    "Annotations": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "readOnlyHint": {
+          "type": "boolean"
+        },
+        "destructiveHint": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        },
+        "idempotentHint": {
+          "type": "boolean"
+        },
+        "openWorldHint": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Approval": {
+      "type": "object",
+      "properties": {
+        "approvalId": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "suggestedRules": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "escalated": {
+          "type": "boolean"
+        },
+        "availableDecisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Decision"
+          }
+        },
+        "askedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decision": {
+          "$ref": "#/$defs/Decision"
+        },
+        "decidedBy": {
+          "type": "string"
+        },
+        "decidedAt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "approvalId",
+        "availableDecisions",
+        "askedAt"
+      ],
+      "additionalProperties": false
+    },
+    "ApprovalPolicy": {
+      "type": "string",
+      "enum": [
+        "untrusted",
+        "on-request",
+        "never"
+      ]
+    },
+    "ApprovalRequestParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "approvalId": {
+          "type": "string"
+        },
+        "server": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "arguments": true,
+        "preparedExecution": true,
+        "reason": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "suggestedRules": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "escalated": {
+          "type": "boolean"
+        },
+        "availableDecisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Decision"
+          }
+        }
+      },
+      "required": [
+        "threadId",
+        "turnId",
+        "itemId",
+        "approvalId",
+        "server",
+        "tool",
+        "arguments",
+        "availableDecisions"
+      ],
+      "additionalProperties": false
+    },
+    "ApprovalResponse": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/Decision"
+        }
+      },
+      "required": [
+        "decision"
+      ],
+      "additionalProperties": false
+    },
+    "Artifact": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "Attachment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "file": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "tokens": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "mimeType",
+        "size",
+        "file",
+        "tokens"
+      ],
+      "additionalProperties": false
+    },
+    "CatalogChangedNotification": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/ModelProviderRow"
+          }
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "CatalogResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/ModelProviderRow"
+          }
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "CatalogSetParams": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/ModelProviderRow"
+          }
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "ChangeKind": {
+      "type": "string",
+      "enum": [
+        "modified",
+        "added",
+        "deleted",
+        "untracked"
+      ]
+    },
+    "ChangesResult": {
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "boolean"
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/HeadRow"
+            }
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileChangeRow"
+          }
+        }
+      },
+      "required": [
+        "repo",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "ClientInfo": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "ClientRow": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "$ref": "#/$defs/ClientStage"
+        },
+        "deviceId": {
+          "type": "string"
+        },
+        "deviceName": {
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        },
+        "files": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "askedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "deadline": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "described": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stage",
+        "deviceId",
+        "deviceName",
+        "askedAt",
+        "deadline"
+      ],
+      "additionalProperties": false
+    },
+    "ClientStage": {
+      "type": "string",
+      "enum": [
+        "describe",
+        "call"
+      ]
+    },
+    "ClientToolDescribeParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId",
+        "itemId",
+        "text",
+        "match"
+      ],
+      "additionalProperties": false
+    },
+    "ClientToolFile": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "data": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "mimeType",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "ClientToolListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/ClientToolRequest"
+          }
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "ClientToolReadFileParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId",
+        "itemId",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "ClientToolRequest": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "item": {
+          "$ref": "#/$defs/ItemRow"
+        }
+      },
+      "required": [
+        "threadId",
+        "item"
+      ],
+      "additionalProperties": false
+    },
+    "ClientToolResultParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "files": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/ClientToolFile"
+          }
+        }
+      },
+      "required": [
+        "threadId",
+        "itemId"
+      ],
+      "additionalProperties": false
+    },
+    "CommandOutput": {
+      "type": "object",
+      "properties": {
+        "stdout": {
+          "type": "string"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "work_dir": {
+          "type": "string"
+        },
+        "signal": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "sandbox_denials": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "sandbox": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stdout",
+        "stderr",
+        "exit_code",
+        "work_dir"
+      ],
+      "additionalProperties": false
+    },
+    "CommitResult": {
+      "type": "object",
+      "properties": {
+        "hash": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "hash",
+        "subject"
+      ],
+      "additionalProperties": false
+    },
+    "ContextShape": {
+      "type": "object",
+      "properties": {
+        "budgetTokens": {
+          "type": "integer"
+        },
+        "systemTokens": {
+          "type": "integer"
+        },
+        "messagesTokens": {
+          "type": "integer"
+        },
+        "toolsTokens": {
+          "type": "integer"
+        },
+        "estimatedTokens": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "budgetTokens",
+        "systemTokens",
+        "messagesTokens",
+        "toolsTokens",
+        "estimatedTokens"
+      ],
+      "additionalProperties": false
+    },
+    "ContextStats": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "connection": {
+          "type": "string"
+        },
+        "budgetTokens": {
+          "type": "integer"
+        },
+        "compactAtTokens": {
+          "type": "integer"
+        },
+        "systemTokens": {
+          "type": "integer"
+        },
+        "messagesTokens": {
+          "type": "integer"
+        },
+        "memoryTokens": {
+          "type": "integer"
+        },
+        "globalMemory": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/MemoryStats"
+            }
+          ]
+        },
+        "localMemory": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/MemoryStats"
+            }
+          ]
+        },
+        "toolsTokens": {
+          "type": "integer"
+        },
+        "estimatedTokens": {
+          "type": "integer"
+        },
+        "calibratedTokens": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "budgetTokens",
+        "compactAtTokens",
+        "systemTokens",
+        "messagesTokens",
+        "toolsTokens",
+        "estimatedTokens"
+      ],
+      "additionalProperties": false
+    },
+    "CronChangedNotification": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "job": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/CronJobRow"
+            }
+          ]
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "threadId",
+        "job",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "CronCreateParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "spec": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "times": {
+          "type": [
+            "null",
+            "integer"
+          ]
+        }
+      },
+      "required": [
+        "threadId",
+        "name",
+        "spec",
+        "prompt"
+      ],
+      "additionalProperties": false
+    },
+    "CronDeleteParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "CronJobRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "spec": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "times": {
+          "type": [
+            "null",
+            "integer"
+          ]
+        },
+        "runs": {
+          "type": "integer"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "nextRunAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "threadTitle": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "type": "string"
+        },
+        "threadArchived": {
+          "type": "boolean"
+        },
+        "lastTurnId": {
+          "type": "string"
+        },
+        "lastRunAt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "threadId",
+        "name",
+        "spec",
+        "prompt",
+        "runs",
+        "paused",
+        "nextRunAt",
+        "createdAt",
+        "threadTitle"
+      ],
+      "additionalProperties": false
+    },
+    "CronListParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CronListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CronJobRow"
+          }
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "CronPauseParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "paused": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        }
+      },
+      "required": [
+        "threadId",
+        "name",
+        "paused"
+      ],
+      "additionalProperties": false
+    },
+    "CronResult": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "$ref": "#/$defs/CronJobRow"
+        }
+      },
+      "required": [
+        "job"
+      ],
+      "additionalProperties": false
+    },
+    "Decision": {
+      "type": "string",
+      "enum": [
+        "accept",
+        "acceptForSession",
+        "acceptAlways",
+        "decline"
+      ]
+    },
+    "DeltaNotification": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/ItemKind"
+        },
+        "delta": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "threadId",
+        "turnId",
+        "itemId",
+        "type",
+        "delta",
+        "offset"
+      ],
+      "additionalProperties": false
+    },
+    "DeviceInfo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "DeviceProvider": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "tools": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/DeviceTool"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "tools"
+      ],
+      "additionalProperties": false
+    },
+    "DeviceTool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "inputSchema": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
+        },
+        "describe": {
+          "type": "boolean"
+        },
+        "fileArguments": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "inputSchema",
+        "annotations"
+      ],
+      "additionalProperties": false
+    },
+    "Empty": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "End": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "failed",
+        "interrupted"
+      ]
+    },
+    "Ended": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/End"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "EnvironmentAddParams": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "name",
+        "provider"
+      ],
+      "additionalProperties": false
+    },
+    "EnvironmentChangedNotification": {
+      "type": "object",
+      "properties": {
+        "environmentId": {
+          "type": "string"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/EnvironmentRow"
+            }
+          ]
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "environmentId",
+        "environment",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "EnvironmentDeleteParams": {
+      "type": "object",
+      "properties": {
+        "environmentId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "environmentId"
+      ],
+      "additionalProperties": false
+    },
+    "EnvironmentFoldersParams": {
+      "type": "object",
+      "properties": {
+        "environmentId": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "EnvironmentFoldersResult": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "folders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "folders"
+      ],
+      "additionalProperties": false
+    },
+    "EnvironmentListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EnvironmentRow"
+          }
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "providers": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/SandboxProviderRow"
+          }
+        }
+      },
+      "required": [
+        "data",
+        "seq",
+        "providers"
+      ],
+      "additionalProperties": false
+    },
+    "EnvironmentMakeFolderParams": {
+      "type": "object",
+      "properties": {
+        "environmentId": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "parent",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "EnvironmentMakeFolderResult": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "EnvironmentRenameParams": {
+      "type": "object",
+      "properties": {
+        "environmentId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "environmentId",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "EnvironmentResult": {
+      "type": "object",
+      "properties": {
+        "environment": {
+          "$ref": "#/$defs/EnvironmentRow"
+        }
+      },
+      "required": [
+        "environment"
+      ],
+      "additionalProperties": false
+    },
+    "EnvironmentRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "provider",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "ErrorNotification": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "FailureCode": {
+      "type": "string",
+      "enum": [
+        "model_request",
+        "invalid_response",
+        "evidence",
+        "storage"
+      ]
+    },
+    "FileChange": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "before": {
+          "type": "string"
+        },
+        "after": {
+          "type": "string"
+        },
+        "diff": {
+          "type": "string"
+        },
+        "added": {
+          "type": "integer"
+        },
+        "removed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "after",
+        "diff",
+        "added",
+        "removed"
+      ],
+      "additionalProperties": false
+    },
+    "FileChangeRow": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ChangeKind"
+        },
+        "staged": {
+          "$ref": "#/$defs/Staged"
+        },
+        "added": {
+          "type": [
+            "null",
+            "integer"
+          ]
+        },
+        "removed": {
+          "type": [
+            "null",
+            "integer"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "staged"
+      ],
+      "additionalProperties": false
+    },
+    "FileDiffResult": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "FileEntryRow": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/FileKind"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "FileKind": {
+      "type": "string",
+      "enum": [
+        "file",
+        "folder"
+      ]
+    },
+    "FileOutput": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "created": {
+          "type": "boolean"
+        },
+        "added": {
+          "type": "integer"
+        },
+        "removed": {
+          "type": "integer"
+        },
+        "diff": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "added",
+        "removed"
+      ],
+      "additionalProperties": false
+    },
+    "FilePreviewRow": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/PreviewKind"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "mimeType": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "size"
+      ],
+      "additionalProperties": false
+    },
+    "FindArgs": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "description": "Id, name or folder of the workspace whose conversations to list; left out, the workspace this conversation is in."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "How many conversations to list, newest first; default 20.",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    "Found": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "type": "string"
+        },
+        "conversations": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/Summary"
+          }
+        },
+        "more": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "workspace",
+        "conversations"
+      ],
+      "additionalProperties": false
+    },
+    "Glob": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "Path pattern relative to path: * matches within a name, ** any number of folders, {a,b} either; e.g. **/*.go or src/**/*_test.{ts,tsx}.",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "description": "Folder to search, relative to the project root or absolute; default the project root."
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "additionalProperties": false
+    },
+    "GlobOutput": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "files": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "skipped": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "Grep": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "type": "string",
+          "description": "Regular expression to search for (Go RE2 syntax), matched against each line.",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "description": "File or folder to search, relative to the project root or absolute; default the project root."
+        },
+        "include": {
+          "type": "string",
+          "description": "Only files whose path relative to path matches this pattern, e.g. **/*.go or *.{ts,tsx}."
+        },
+        "ignore_case": {
+          "type": "boolean",
+          "description": "Match letters in either case."
+        },
+        "files_only": {
+          "type": "boolean",
+          "description": "Return only the files that match, not their lines."
+        },
+        "context": {
+          "type": "integer",
+          "description": "Lines to show before and after each matching line, at most 10.",
+          "minimum": 0,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "additionalProperties": false
+    },
+    "GrepFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "matches": {
+          "type": "integer"
+        },
+        "lines": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/GrepLine"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "matches"
+      ],
+      "additionalProperties": false
+    },
+    "GrepLine": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        },
+        "match": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "line",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "GrepOutput": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "files": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/GrepFile"
+          }
+        },
+        "matches": {
+          "type": "integer"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "skipped": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "files",
+        "matches"
+      ],
+      "additionalProperties": false
+    },
+    "HeadRow": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": "string"
+        },
+        "detached": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "HubConversation": {
+      "type": "object",
+      "properties": {
+        "connection": {
+          "type": "string",
+          "description": "Model inherited by the next message, or omitted for the user default."
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ThreadStatus"
+        },
+        "queuedTurns": {
+          "type": "integer"
+        },
+        "updated": {
+          "type": "string"
+        },
+        "unread": {
+          "type": "boolean"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "lastTurnEnded": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/HubTurnEnded"
+            }
+          ]
+        },
+        "lastAnswer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "status",
+        "queuedTurns",
+        "updated",
+        "unread"
+      ],
+      "additionalProperties": false
+    },
+    "HubConversations": {
+      "type": "object",
+      "properties": {
+        "conversations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HubConversation"
+          }
+        }
+      },
+      "required": [
+        "conversations"
+      ],
+      "additionalProperties": false
+    },
+    "HubListConversations": {
+      "type": "object",
+      "properties": {
+        "conversations": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of the conversations to look up."
+        },
+        "workspace": {
+          "type": "string",
+          "description": "Id of a workspace whose conversations to list, most recently updated first."
+        }
+      },
+      "additionalProperties": false
+    },
+    "HubMessage": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ItemKind"
+        },
+        "text": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string",
+          "description": "Id of the hub conversation that sent this message on the user's behalf; left out when the user wrote it."
+        }
+      },
+      "required": [
+        "kind",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "HubMessageSent": {
+      "type": "object",
+      "properties": {
+        "connection": {
+          "type": "string"
+        },
+        "conversation": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "string"
+        },
+        "queued": {
+          "type": "boolean"
+        },
+        "todo": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/HubTodo"
+            }
+          ]
+        }
+      },
+      "required": [
+        "conversation",
+        "turn",
+        "queued"
+      ],
+      "additionalProperties": false
+    },
+    "HubModels": {
+      "type": "object",
+      "properties": {
+        "models": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Model"
+          }
+        },
+        "default": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "models",
+        "default"
+      ],
+      "additionalProperties": false
+    },
+    "HubReadConversation": {
+      "type": "object",
+      "properties": {
+        "conversation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "turns": {
+          "type": "integer",
+          "description": "How many of the latest turns to show; default 3.",
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "conversation"
+      ],
+      "additionalProperties": false
+    },
+    "HubSendMessage": {
+      "type": "object",
+      "properties": {
+        "connection": {
+          "type": "string",
+          "description": "Exact provider/model connection from list_models for this and subsequent turns. Omit to continue with the conversation's model.",
+          "minLength": 1
+        },
+        "conversation": {
+          "type": "string",
+          "description": "Id of the conversation to write to.",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "conversation",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "HubSetConversationModel": {
+      "type": "object",
+      "properties": {
+        "conversation": {
+          "type": "string",
+          "description": "Id of the project conversation.",
+          "minLength": 1
+        },
+        "connection": {
+          "type": "string",
+          "description": "Exact provider/model connection from list_models.",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "conversation",
+        "connection"
+      ],
+      "additionalProperties": false
+    },
+    "HubStartConversation": {
+      "type": "object",
+      "properties": {
+        "connection": {
+          "type": "string",
+          "description": "Exact provider/model connection from list_models. Omit for the user's default.",
+          "minLength": 1
+        },
+        "workspace": {
+          "type": "string",
+          "description": "Id of the project workspace the conversation works in.",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "description": "A short title for the conversation, shown to the user.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "description": "The first message, complete on its own: the conversation knows nothing of this one.",
+          "minLength": 1
+        },
+        "todo": {
+          "type": "integer",
+          "description": "Id of the user's todo this conversation works on; it is linked to the conversation and marked handed.",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "workspace",
+        "title",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "HubTodo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "parent": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/HubTodoStatus"
+        },
+        "workspace": {
+          "type": "string"
+        },
+        "conversation": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "created": {
+          "type": "string"
+        },
+        "updated": {
+          "type": "string"
+        },
+        "ended": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "status",
+        "created",
+        "updated"
+      ],
+      "additionalProperties": false
+    },
+    "HubTodoStatus": {
+      "type": "string",
+      "enum": [
+        "open",
+        "handed",
+        "done",
+        "dropped"
+      ]
+    },
+    "HubTurn": {
+      "type": "object",
+      "properties": {
+        "connection": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "queued": {
+          "type": "string"
+        },
+        "ended": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/HubTurnEnded"
+            }
+          ]
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HubMessage"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "queued",
+        "messages"
+      ],
+      "additionalProperties": false
+    },
+    "HubTurnEnded": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/End"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "HubTurns": {
+      "type": "object",
+      "properties": {
+        "turns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HubTurn"
+          }
+        }
+      },
+      "required": [
+        "turns"
+      ],
+      "additionalProperties": false
+    },
+    "HubWorkspace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "root": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/WorkspaceKind"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "root",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "HubWorkspaces": {
+      "type": "object",
+      "properties": {
+        "workspaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HubWorkspace"
+          }
+        }
+      },
+      "required": [
+        "workspaces"
+      ],
+      "additionalProperties": false
+    },
+    "InitializeParams": {
+      "type": "object",
+      "properties": {
+        "clientInfo": {
+          "$ref": "#/$defs/ClientInfo"
+        },
+        "device": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/DeviceInfo"
+            }
+          ]
+        },
+        "tools": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/DeviceProvider"
+          }
+        }
+      },
+      "required": [
+        "clientInfo"
+      ],
+      "additionalProperties": false
+    },
+    "InitializeResult": {
+      "type": "object",
+      "properties": {
+        "serverInfo": {
+          "$ref": "#/$defs/ServerInfo"
+        },
+        "protocolSha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "serverInfo",
+        "protocolSha256"
+      ],
+      "additionalProperties": false
+    },
+    "Input": {
+      "type": "object",
+      "properties": {
+        "request": true,
+        "askedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "answered": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "request",
+        "askedAt",
+        "answered"
+      ],
+      "additionalProperties": false
+    },
+    "ItemChangedNotification": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "item": {
+          "$ref": "#/$defs/ItemRow"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "threadId",
+        "item",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "ItemKind": {
+      "type": "string",
+      "enum": [
+        "userMessage",
+        "agentMessage",
+        "reasoning",
+        "toolCall",
+        "agentReport",
+        "contextCompaction",
+        "memoryContext",
+        "error",
+        "notice"
+      ]
+    },
+    "ItemRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "updated": {
+          "type": "integer"
+        },
+        "type": {
+          "$ref": "#/$defs/ItemKind"
+        },
+        "status": {
+          "$ref": "#/$defs/ItemStatus"
+        },
+        "text": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "responseId": {
+          "type": "string"
+        },
+        "callId": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "server": {
+          "type": "string"
+        },
+        "arguments": {
+          "type": "string"
+        },
+        "annotations": true,
+        "preparedExecution": true,
+        "approval": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Approval"
+            }
+          ]
+        },
+        "input": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Input"
+            }
+          ]
+        },
+        "client": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ClientRow"
+            }
+          ]
+        },
+        "result": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Result"
+            }
+          ]
+        },
+        "childThreadId": {
+          "type": "string"
+        },
+        "taskId": {
+          "type": "string"
+        },
+        "launchItemId": {
+          "type": "string"
+        },
+        "attachments": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/Attachment"
+          }
+        },
+        "sentByThreadId": {
+          "type": "string"
+        },
+        "contextStats": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ContextStats"
+            }
+          ]
+        },
+        "memory": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/MemoryReference"
+          }
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "turnId",
+        "seq",
+        "updated",
+        "type",
+        "status",
+        "startedAt"
+      ],
+      "additionalProperties": false
+    },
+    "ItemStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "inProgress",
+        "completed",
+        "failed",
+        "declined"
+      ]
+    },
+    "Kind": {
+      "type": "string",
+      "enum": [
+        "preference",
+        "decision",
+        "fact",
+        "procedure"
+      ]
+    },
+    "Limits": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "type": "integer"
+        },
+        "output": {
+          "type": "integer"
+        },
+        "input": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "context",
+        "output"
+      ],
+      "additionalProperties": false
+    },
+    "MCPServer": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "args": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "url": {
+          "type": "string"
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/MCPServerStatus"
+            }
+          ]
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AgentRole"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "roles"
+      ],
+      "additionalProperties": false
+    },
+    "MCPServerChangedNotification": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "server": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/MCPServer"
+            }
+          ]
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "server",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "MCPServerConfig": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "args": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "url": {
+          "type": "string"
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "MCPServerDeleteParams": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "MCPServerListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MCPServer"
+          }
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "MCPServerStatus": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "connected": {
+          "type": "boolean"
+        },
+        "tools": {
+          "type": "integer"
+        },
+        "skippedTools": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "connected",
+        "tools"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryChangedNotification": {
+      "type": "object",
+      "properties": {
+        "memory": {
+          "$ref": "#/$defs/MemoryRow"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "memory",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryFailure": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/FailureCode"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryForgetParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryListParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "workspaceId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemoryRow"
+          }
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryMoveParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryReference": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryResult": {
+      "type": "object",
+      "properties": {
+        "memory": {
+          "$ref": "#/$defs/MemoryRow"
+        }
+      },
+      "required": [
+        "memory"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "workspaceId": {
+          "type": "string"
+        },
+        "originWorkspaceId": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        },
+        "text": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/Status"
+        },
+        "userEdited": {
+          "type": "boolean"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemorySource"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "topic",
+        "kind",
+        "text",
+        "status",
+        "sources",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "MemorySkip": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        },
+        "code": {
+          "$ref": "#/$defs/FailureCode"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "threadId",
+        "turnId",
+        "code",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "MemorySource": {
+      "type": "object",
+      "properties": {
+        "thread": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "thread",
+        "item"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryStats": {
+      "type": "object",
+      "properties": {
+        "tokens": {
+          "type": "integer"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "tokens",
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryStatus": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "pendingTurns": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "integer"
+        },
+        "attempts": {
+          "type": "integer"
+        },
+        "nextAttempt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        },
+        "skipped": {
+          "type": "integer"
+        },
+        "lastSuccess": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        },
+        "lastFailure": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/MemoryFailure"
+            }
+          ]
+        },
+        "lastSkip": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/MemorySkip"
+            }
+          ]
+        }
+      },
+      "required": [
+        "enabled",
+        "pendingTurns",
+        "active",
+        "skipped"
+      ],
+      "additionalProperties": false
+    },
+    "MemoryUpdateParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "MessageHit": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "type": {
+          "$ref": "#/$defs/ItemKind"
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "threadId",
+        "title",
+        "itemId",
+        "turnId",
+        "seq",
+        "type",
+        "snippet",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "Model": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "connection": {
+          "type": "string"
+        },
+        "thinking": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        },
+        "images": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "connection"
+      ],
+      "additionalProperties": false
+    },
+    "ModelAPI": {
+      "type": "string",
+      "enum": [
+        "openai",
+        "anthropic",
+        "gemini"
+      ]
+    },
+    "ModelChangedNotification": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/Model"
+          }
+        },
+        "default": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "default",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "ModelListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Model"
+          }
+        },
+        "default": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "default",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "ModelProviderRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "api": {
+          "$ref": "#/$defs/ModelAPI"
+        },
+        "baseUrl": {
+          "type": "string"
+        },
+        "apiKey": {
+          "type": "string"
+        },
+        "models": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/ProviderModel"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "api",
+        "models"
+      ],
+      "additionalProperties": false
+    },
+    "PermissionRules": {
+      "type": "object",
+      "properties": {
+        "allow": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "escalate": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "ask": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "deny": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "PermissionSettings": {
+      "type": "object",
+      "properties": {
+        "approvalPolicy": {
+          "$ref": "#/$defs/ApprovalPolicy"
+        },
+        "permissions": {
+          "$ref": "#/$defs/PermissionRules"
+        }
+      },
+      "required": [
+        "permissions"
+      ],
+      "additionalProperties": false
+    },
+    "Plan": {
+      "type": "object",
+      "properties": {
+        "explanation": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "plan": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanStep"
+          },
+          "minItems": 1,
+          "maxItems": 12
+        }
+      },
+      "required": [
+        "plan"
+      ],
+      "additionalProperties": false
+    },
+    "PlanStep": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "$ref": "#/$defs/PlanStepStatus"
+        }
+      },
+      "required": [
+        "step",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "PlanStepStatus": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "in_progress",
+        "completed"
+      ]
+    },
+    "PreparedExecution": {
+      "type": "object",
+      "properties": {
+        "cwd": {
+          "type": "string"
+        },
+        "settingsDigest": {
+          "type": "string"
+        },
+        "argumentsDigest": {
+          "type": "string"
+        },
+        "program": {
+          "type": "string"
+        },
+        "args": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "timeoutSec": {
+          "type": "integer"
+        },
+        "sandboxed": {
+          "type": "boolean"
+        },
+        "escalated": {
+          "type": "boolean"
+        },
+        "justification": {
+          "type": "string"
+        },
+        "files": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/FileChange"
+          }
+        }
+      },
+      "required": [
+        "cwd",
+        "settingsDigest",
+        "argumentsDigest"
+      ],
+      "additionalProperties": false
+    },
+    "PresenceGroup": {
+      "type": "string",
+      "enum": [
+        "thread",
+        "workspace",
+        "day",
+        "app"
+      ]
+    },
+    "PresenceInput": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/PresenceState"
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "start",
+        "end"
+      ],
+      "additionalProperties": false
+    },
+    "PresenceRecordParams": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/PresenceInput"
+          }
+        }
+      },
+      "required": [
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "PresenceRow": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "seconds": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "seconds"
+      ],
+      "additionalProperties": false
+    },
+    "PresenceState": {
+      "type": "string",
+      "enum": [
+        "seen",
+        "in_app",
+        "elsewhere"
+      ]
+    },
+    "PresenceSummaryParams": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "groupBy": {
+          "$ref": "#/$defs/PresenceGroup"
+        },
+        "offsetMinutes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "groupBy"
+      ],
+      "additionalProperties": false
+    },
+    "PresenceSummaryResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/PresenceRow"
+          }
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "PreviewKind": {
+      "type": "string",
+      "enum": [
+        "text",
+        "image",
+        "pdf",
+        "binary"
+      ]
+    },
+    "ProviderModel": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "calls": {
+          "type": "integer"
+        },
+        "thinking": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        },
+        "images": {
+          "type": "boolean"
+        },
+        "limits": {
+          "$ref": "#/$defs/Limits"
+        }
+      },
+      "required": [
+        "name",
+        "limits"
+      ],
+      "additionalProperties": false
+    },
+    "ReadFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "File to read, relative to the project root or absolute.",
+          "minLength": 1
+        },
+        "offset": {
+          "type": "integer",
+          "description": "First line to read, counting from 1; default 1.",
+          "minimum": 1
+        },
+        "limit": {
+          "type": "integer",
+          "description": "How many lines to read; default and at most 2000.",
+          "minimum": 1,
+          "maximum": 2000
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "ReadFileOutput": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "startLine": {
+          "type": "integer"
+        },
+        "endLine": {
+          "type": "integer"
+        },
+        "totalLines": {
+          "type": "integer"
+        },
+        "totalLinesAtLeast": {
+          "type": "boolean"
+        },
+        "binary": {
+          "type": "boolean"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "totalLines",
+        "size"
+      ],
+      "additionalProperties": false
+    },
+    "Readme": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "ReadmeArgs": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "type": "string",
+          "description": "Project workspace id."
+        }
+      },
+      "required": [
+        "workspace"
+      ],
+      "additionalProperties": false
+    },
+    "ResponseRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "contextStats": {
+          "$ref": "#/$defs/ContextStats"
+        }
+      },
+      "required": [
+        "id",
+        "usage",
+        "contextStats"
+      ],
+      "additionalProperties": false
+    },
+    "Result": {
+      "type": "object",
+      "properties": {
+        "output": true,
+        "artifacts": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/Artifact"
+          }
+        }
+      },
+      "required": [
+        "output"
+      ],
+      "additionalProperties": false
+    },
+    "SandboxProviderRow": {
+      "type": "object",
+      "properties": {
+        "localFolders": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "tokenConfigured": {
+          "type": "boolean"
+        },
+        "rootPath": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Scope": {
+      "type": "string",
+      "enum": [
+        "global",
+        "workspace"
+      ]
+    },
+    "SearchParams": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "SearchResult": {
+      "type": "object",
+      "properties": {
+        "threads": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ThreadRow"
+          }
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MessageHit"
+          }
+        },
+        "cronJobs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CronJobRow"
+          }
+        },
+        "memories": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/MemoryRow"
+          }
+        }
+      },
+      "required": [
+        "threads",
+        "messages",
+        "cronJobs",
+        "memories"
+      ],
+      "additionalProperties": false
+    },
+    "ServerInfo": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "SettingsChangedNotification": {
+      "type": "object",
+      "properties": {
+        "redaction": {
+          "type": "boolean"
+        },
+        "memory": {
+          "type": "boolean"
+        },
+        "learn": {
+          "type": "boolean"
+        },
+        "permissions": {
+          "$ref": "#/$defs/PermissionSettings"
+        },
+        "model": {
+          "type": "string"
+        },
+        "learnModel": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "redaction",
+        "memory",
+        "learn",
+        "permissions",
+        "model",
+        "learnModel",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "SettingsPermissionsParams": {
+      "type": "object",
+      "properties": {
+        "approvalPolicy": {
+          "$ref": "#/$defs/ApprovalPolicy"
+        },
+        "permissions": {
+          "$ref": "#/$defs/PermissionRules"
+        }
+      },
+      "required": [
+        "permissions"
+      ],
+      "additionalProperties": false
+    },
+    "SettingsReadResult": {
+      "type": "object",
+      "properties": {
+        "redaction": {
+          "type": "boolean"
+        },
+        "memory": {
+          "type": "boolean"
+        },
+        "learn": {
+          "type": "boolean"
+        },
+        "permissions": {
+          "$ref": "#/$defs/PermissionSettings"
+        },
+        "model": {
+          "type": "string"
+        },
+        "learnModel": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "redaction",
+        "memory",
+        "learn",
+        "permissions",
+        "model",
+        "learnModel",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "SettingsRow": {
+      "type": "object",
+      "properties": {
+        "redaction": {
+          "type": "boolean"
+        },
+        "memory": {
+          "type": "boolean"
+        },
+        "learn": {
+          "type": "boolean"
+        },
+        "permissions": {
+          "$ref": "#/$defs/PermissionSettings"
+        },
+        "model": {
+          "type": "string"
+        },
+        "learnModel": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "redaction",
+        "memory",
+        "learn",
+        "permissions",
+        "model",
+        "learnModel"
+      ],
+      "additionalProperties": false
+    },
+    "SettingsUpdateParams": {
+      "type": "object",
+      "properties": {
+        "redaction": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        },
+        "memory": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        },
+        "learn": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        },
+        "model": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "learnModel": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "SkillChangedNotification": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "skill": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/SkillRow"
+            }
+          ]
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "skill",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "SkillFields": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "files": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/SkillFile"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "instructions",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "SkillFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "executable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "SkillFileInfo": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "byteSize": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "path",
+        "byteSize"
+      ],
+      "additionalProperties": false
+    },
+    "SkillFolderFile": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "data": {
+          "type": "string"
+        },
+        "executable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "SkillListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SkillRow"
+          }
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "SkillNameParams": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "SkillParseParams": {
+      "type": "object",
+      "properties": {
+        "folder": {
+          "type": "string"
+        },
+        "files": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/SkillFolderFile"
+          }
+        }
+      },
+      "required": [
+        "folder",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "SkillParseResult": {
+      "type": "object",
+      "properties": {
+        "skill": {
+          "$ref": "#/$defs/SkillFields"
+        },
+        "skipped": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "skill",
+        "skipped"
+      ],
+      "additionalProperties": false
+    },
+    "SkillReadResult": {
+      "type": "object",
+      "properties": {
+        "skill": {
+          "$ref": "#/$defs/SkillRow"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SkillFile"
+          }
+        }
+      },
+      "required": [
+        "skill",
+        "instructions",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "SkillResult": {
+      "type": "object",
+      "properties": {
+        "skill": {
+          "$ref": "#/$defs/SkillRow"
+        }
+      },
+      "required": [
+        "skill"
+      ],
+      "additionalProperties": false
+    },
+    "SkillRow": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AgentRole"
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SkillFileInfo"
+          }
+        },
+        "digest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "roles",
+        "files",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "SkillSetParams": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "roles": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/AgentRole"
+          }
+        },
+        "files": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/SkillFile"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "description",
+        "instructions",
+        "roles"
+      ],
+      "additionalProperties": false
+    },
+    "Staged": {
+      "type": "string",
+      "enum": [
+        "all",
+        "part",
+        "none"
+      ]
+    },
+    "Status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "retired",
+        "forgotten"
+      ]
+    },
+    "SubagentCall": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "A short (3-5 word) description of the task, shown to the user.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "prompt": {
+          "type": "string",
+          "description": "The complete task for the subagent, self-contained.",
+          "minLength": 1,
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "description",
+        "prompt"
+      ],
+      "additionalProperties": false
+    },
+    "SubagentLaunched": {
+      "type": "object",
+      "properties": {
+        "subagent": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "subagent",
+        "description",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "Summary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ThreadStatus"
+        },
+        "queued": {
+          "type": "integer"
+        },
+        "updated": {
+          "type": "string"
+        },
+        "lastTurn": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Ended"
+            }
+          ]
+        },
+        "lastAnswer": {
+          "type": "string"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ContextShape"
+            }
+          ]
+        },
+        "archived": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "status",
+        "updated"
+      ],
+      "additionalProperties": false
+    },
+    "TerminalOpenParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "cols": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "cols",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "TerminalOpenResult": {
+      "type": "object",
+      "properties": {
+        "terminalId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "terminalId"
+      ],
+      "additionalProperties": false
+    },
+    "TerminalParams": {
+      "type": "object",
+      "properties": {
+        "terminalId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "terminalId"
+      ],
+      "additionalProperties": false
+    },
+    "TerminalResizeParams": {
+      "type": "object",
+      "properties": {
+        "terminalId": {
+          "type": "string"
+        },
+        "cols": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "terminalId",
+        "cols",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadArchiveParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "archived": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        }
+      },
+      "required": [
+        "threadId",
+        "archived"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadChangedNotification": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "thread": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ThreadRow"
+            }
+          ]
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "threadId",
+        "thread",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadCursor": {
+      "type": "object",
+      "properties": {
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "updatedAt",
+        "createdAt",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadDeleteParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadListParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "after": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ThreadCursor"
+            }
+          ]
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ThreadListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ThreadRow"
+          }
+        },
+        "hasMore": {
+          "type": "boolean"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "hasMore",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadMarkReadParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadPageParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "beforeSeq": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "threadId"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadPageResult": {
+      "type": "object",
+      "properties": {
+        "thread": {
+          "$ref": "#/$defs/ThreadRow"
+        },
+        "turns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TurnRow"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ItemRow"
+          }
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "hasMore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "thread",
+        "turns",
+        "items",
+        "seq",
+        "hasMore"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadPermissionsParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "approvalPolicy": {
+          "$ref": "#/$defs/ApprovalPolicy"
+        },
+        "permissions": {
+          "$ref": "#/$defs/PermissionRules"
+        }
+      },
+      "required": [
+        "threadId",
+        "permissions"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadRenameParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadResult": {
+      "type": "object",
+      "properties": {
+        "thread": {
+          "$ref": "#/$defs/ThreadRow"
+        }
+      },
+      "required": [
+        "thread"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadRow": {
+      "type": "object",
+      "properties": {
+        "nextConnection": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "settings": {
+          "$ref": "#/$defs/PermissionSettings"
+        },
+        "parentThreadId": {
+          "type": "string"
+        },
+        "parentItemId": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/AgentRole"
+        },
+        "status": {
+          "$ref": "#/$defs/ThreadStatus"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archivedAt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        },
+        "repliedAt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        },
+        "readAt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "title",
+        "settings",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "ThreadStartParams": {
+      "type": "object",
+      "properties": {
+        "firstMessage": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/TurnStartParams"
+            }
+          ]
+        },
+        "approvalPolicy": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ThreadStatus": {
+      "type": "string",
+      "enum": [
+        "idle",
+        "active",
+        "waitingOnApproval",
+        "waitingOnUserInput",
+        "waitingOnClient"
+      ]
+    },
+    "TodoAddParams": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "parentId": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "TodoChangedNotification": {
+      "type": "object",
+      "properties": {
+        "todo": {
+          "$ref": "#/$defs/TodoRow"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "todo",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "TodoListParams": {
+      "type": "object",
+      "properties": {
+        "statuses": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/TodoStatus"
+          }
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TodoListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/TodoRow"
+          }
+        },
+        "more": {
+          "type": "boolean"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "TodoResult": {
+      "type": "object",
+      "properties": {
+        "todo": {
+          "$ref": "#/$defs/TodoRow"
+        }
+      },
+      "required": [
+        "todo"
+      ],
+      "additionalProperties": false
+    },
+    "TodoRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "parentId": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/TodoStatus"
+        },
+        "workspaceId": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "result": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endedAt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "TodoStatus": {
+      "type": "string",
+      "enum": [
+        "open",
+        "handed",
+        "done",
+        "dropped"
+      ]
+    },
+    "TodoUpdateParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "parentId": {
+          "type": [
+            "null",
+            "integer"
+          ]
+        },
+        "title": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/TodoStatus"
+            }
+          ]
+        },
+        "notes": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "result": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "threadId": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "ToolDescriptor": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "annotations": {
+          "$ref": "#/$defs/Annotations"
+        },
+        "input_schema": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AgentRole"
+          }
+        }
+      },
+      "required": [
+        "provider",
+        "name",
+        "description",
+        "annotations",
+        "input_schema",
+        "roles"
+      ],
+      "additionalProperties": false
+    },
+    "ToolListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ToolDescriptor"
+          }
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "Trace": {
+      "type": "object",
+      "properties": {
+        "conversation": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ThreadStatus"
+        },
+        "waiting": {
+          "type": "string",
+          "description": "What the active turn waits for: approval, input, client or reports."
+        },
+        "context": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ContextShape"
+            }
+          ]
+        },
+        "turns": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/TracedTurn"
+          }
+        }
+      },
+      "required": [
+        "conversation",
+        "status",
+        "turns"
+      ],
+      "additionalProperties": false
+    },
+    "TraceArgs": {
+      "type": "object",
+      "properties": {
+        "conversation": {
+          "type": "string",
+          "description": "Id of the conversation, as find_conversations gives it.",
+          "minLength": 1
+        },
+        "turns": {
+          "type": "integer",
+          "description": "How many of the latest turns to show; default 1.",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "items": {
+          "type": "integer",
+          "description": "How many of the latest items to show across the turns asked for; default 20.",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [
+        "conversation"
+      ],
+      "additionalProperties": false
+    },
+    "TracedItem": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ItemKind"
+        },
+        "status": {
+          "$ref": "#/$defs/ItemStatus"
+        },
+        "at": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "arguments": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "status",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "TracedTurn": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "queued": {
+          "type": "string"
+        },
+        "ended": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Ended"
+            }
+          ]
+        },
+        "skipped": {
+          "type": "integer"
+        },
+        "items": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/TracedItem"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "queued",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "TurnChangedNotification": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "turn": {
+          "$ref": "#/$defs/TurnRow"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "threadId",
+        "turn",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "TurnInterruptParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId",
+        "turnId"
+      ],
+      "additionalProperties": false
+    },
+    "TurnResult": {
+      "type": "object",
+      "properties": {
+        "turn": {
+          "$ref": "#/$defs/TurnRow"
+        }
+      },
+      "required": [
+        "turn"
+      ],
+      "additionalProperties": false
+    },
+    "TurnRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/TurnStatus"
+        },
+        "model": {
+          "$ref": "#/$defs/Model"
+        },
+        "agent": {
+          "$ref": "#/$defs/AgentRole"
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "responses": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/ResponseRow"
+          }
+        },
+        "error": {
+          "type": "string"
+        },
+        "cronJobId": {
+          "type": "string"
+        },
+        "queuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "threadId",
+        "status",
+        "model",
+        "agent",
+        "usage",
+        "responses",
+        "queuedAt"
+      ],
+      "additionalProperties": false
+    },
+    "TurnStartParams": {
+      "type": "object",
+      "properties": {
+        "clientRequestId": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "input": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/UserInput"
+          }
+        },
+        "connection": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId",
+        "input"
+      ],
+      "additionalProperties": false
+    },
+    "TurnStatus": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "inProgress",
+        "completed",
+        "failed",
+        "interrupted"
+      ]
+    },
+    "TurnSteerParams": {
+      "type": "object",
+      "properties": {
+        "clientRequestId": {
+          "type": "string"
+        },
+        "threadId": {
+          "type": "string"
+        },
+        "input": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/UserInput"
+          }
+        },
+        "expectedTurnId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "threadId",
+        "input",
+        "expectedTurnId"
+      ],
+      "additionalProperties": false
+    },
+    "TurnSteerResult": {
+      "type": "object",
+      "properties": {
+        "turnId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "turnId"
+      ],
+      "additionalProperties": false
+    },
+    "UploadResult": {
+      "type": "object",
+      "properties": {
+        "uploadId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "uploadId",
+        "name",
+        "mimeType",
+        "size",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "Usage": {
+      "type": "object",
+      "properties": {
+        "inputTokens": {
+          "type": "integer"
+        },
+        "cachedInputTokens": {
+          "type": "integer"
+        },
+        "cacheWriteInputTokens": {
+          "type": "integer"
+        },
+        "outputTokens": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "inputTokens",
+        "cachedInputTokens",
+        "cacheWriteInputTokens",
+        "outputTokens"
+      ],
+      "additionalProperties": false
+    },
+    "UsageGroup": {
+      "type": "string",
+      "enum": [
+        "day",
+        "workspace",
+        "provider",
+        "connection",
+        "model"
+      ]
+    },
+    "UsageQueryParams": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "groupBy": {
+          "$ref": "#/$defs/UsageGroup"
+        },
+        "offsetMinutes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "groupBy"
+      ],
+      "additionalProperties": false
+    },
+    "UsageQueryResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UsageRow"
+          }
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "UsageRow": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "calls": {
+          "type": "integer"
+        },
+        "inputTokens": {
+          "type": "integer"
+        },
+        "cachedInputTokens": {
+          "type": "integer"
+        },
+        "cacheWriteInputTokens": {
+          "type": "integer"
+        },
+        "outputTokens": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "calls",
+        "inputTokens",
+        "cachedInputTokens",
+        "cacheWriteInputTokens",
+        "outputTokens"
+      ],
+      "additionalProperties": false
+    },
+    "UserChangedNotification": {
+      "type": "object",
+      "properties": {
+        "user": {
+          "$ref": "#/$defs/UserRow"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "user",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "UserCreateParams": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "UserDeleteParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "UserInput": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "uploadId": {
+          "type": "string"
+        },
+        "workspaceId": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "UserInputAnswer": {
+      "type": "object",
+      "properties": {
+        "answers": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "answers"
+      ],
+      "additionalProperties": false
+    },
+    "UserInputAnswers": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/UserInputAnswer"
+      }
+    },
+    "UserInputOption": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "User-facing label (1-5 words).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "description": "One short sentence explaining the impact or tradeoff of this option.",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "UserInputQuestion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable identifier for mapping answers (snake_case).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "header": {
+          "type": "string",
+          "description": "Short header label shown in the UI (12 or fewer chars).",
+          "minLength": 1,
+          "maxLength": 12
+        },
+        "question": {
+          "type": "string",
+          "description": "Single-sentence prompt shown to the user, in the user's language.",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UserInputOption"
+          },
+          "description": "Mutually exclusive likely answers, the recommended one first with \" (Recommended)\" after its label. Leave out an \"Other\" option: the user can always answer in their own words. Omit options only when no likely answers exist.",
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "id",
+        "header",
+        "question"
+      ],
+      "additionalProperties": false
+    },
+    "UserInputRequest": {
+      "type": "object",
+      "properties": {
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UserInputQuestion"
+          },
+          "description": "Questions to show the user. Prefer 1 and do not exceed 4.",
+          "minItems": 1,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "questions"
+      ],
+      "additionalProperties": false
+    },
+    "UserInputRequestParams": {
+      "type": "object",
+      "properties": {
+        "threadId": {
+          "type": "string"
+        },
+        "turnId": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UserInputQuestion"
+          }
+        }
+      },
+      "required": [
+        "threadId",
+        "turnId",
+        "itemId",
+        "questions"
+      ],
+      "additionalProperties": false
+    },
+    "UserInputResponse": {
+      "type": "object",
+      "properties": {
+        "answers": {
+          "$ref": "#/$defs/UserInputAnswers"
+        },
+        "skipped": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "answers"
+      ],
+      "additionalProperties": false
+    },
+    "UserListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "$ref": "#/$defs/UserRow"
+          }
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "UserResult": {
+      "type": "object",
+      "properties": {
+        "user": {
+          "$ref": "#/$defs/UserRow"
+        }
+      },
+      "required": [
+        "user"
+      ],
+      "additionalProperties": false
+    },
+    "UserRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "UserUpdateParams": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceAddParams": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "githubUrl": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WorkspaceArchiveParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "archived": {
+          "type": [
+            "null",
+            "boolean"
+          ]
+        }
+      },
+      "required": [
+        "workspaceId",
+        "archived"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceChangedNotification": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "$ref": "#/$defs/WorkspaceRow"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "workspace",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceCommitParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceDiffParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "untracked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceDiscardParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ChangeKind"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "path",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceFilesResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FileEntryRow"
+          }
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceIDParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspaceId"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceInstructionsParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "instructions"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceKind": {
+      "type": "string",
+      "enum": [
+        "project",
+        "hub",
+        "scratch"
+      ]
+    },
+    "WorkspaceLinkRepositoryParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "githubUrl": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "githubUrl"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceListResult": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorkspaceRow"
+          }
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "data",
+        "seq"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspacePathParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspaceId"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspacePathsParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "workspaceId",
+        "paths"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspacePermissionsParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "approvalPolicy": {
+          "$ref": "#/$defs/ApprovalPolicy"
+        },
+        "permissions": {
+          "$ref": "#/$defs/PermissionRules"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "permissions"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceProviders": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "disabled": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "WorkspaceProvidersParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "enabled": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "disabled": {
+          "type": [
+            "null",
+            "array"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "workspaceId"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceRenameParams": {
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceResult": {
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "$ref": "#/$defs/WorkspaceRow"
+        }
+      },
+      "required": [
+        "workspace"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "environmentId": {
+          "type": "string"
+        },
+        "rootPath": {
+          "type": "string"
+        },
+        "githubUrl": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/WorkspaceKind"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "providers": {
+          "$ref": "#/$defs/WorkspaceProviders"
+        },
+        "settings": {
+          "$ref": "#/$defs/PermissionSettings"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "archivedAt": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "environmentId",
+        "rootPath",
+        "kind",
+        "providers",
+        "settings",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "WorkspaceStatResult": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/FileKind"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "methods": {
+    "catalog/read": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/CatalogResult"
+      }
+    },
+    "catalog/set": {
+      "params": {
+        "$ref": "#/$defs/CatalogSetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "clientTool/describe": {
+      "params": {
+        "$ref": "#/$defs/ClientToolDescribeParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "clientTool/list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/ClientToolListResult"
+      }
+    },
+    "clientTool/readFile": {
+      "params": {
+        "$ref": "#/$defs/ClientToolReadFileParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ClientToolFile"
+      }
+    },
+    "clientTool/result": {
+      "params": {
+        "$ref": "#/$defs/ClientToolResultParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "cron/create": {
+      "params": {
+        "$ref": "#/$defs/CronCreateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/CronResult"
+      }
+    },
+    "cron/delete": {
+      "params": {
+        "$ref": "#/$defs/CronDeleteParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "cron/list": {
+      "params": {
+        "$ref": "#/$defs/CronListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/CronListResult"
+      }
+    },
+    "cron/pause": {
+      "params": {
+        "$ref": "#/$defs/CronPauseParams"
+      },
+      "result": {
+        "$ref": "#/$defs/CronResult"
+      }
+    },
+    "environment/add": {
+      "params": {
+        "$ref": "#/$defs/EnvironmentAddParams"
+      },
+      "result": {
+        "$ref": "#/$defs/EnvironmentResult"
+      }
+    },
+    "environment/delete": {
+      "params": {
+        "$ref": "#/$defs/EnvironmentDeleteParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "environment/list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/EnvironmentListResult"
+      }
+    },
+    "environment/listFolders": {
+      "params": {
+        "$ref": "#/$defs/EnvironmentFoldersParams"
+      },
+      "result": {
+        "$ref": "#/$defs/EnvironmentFoldersResult"
+      }
+    },
+    "environment/makeFolder": {
+      "params": {
+        "$ref": "#/$defs/EnvironmentMakeFolderParams"
+      },
+      "result": {
+        "$ref": "#/$defs/EnvironmentMakeFolderResult"
+      }
+    },
+    "environment/rename": {
+      "params": {
+        "$ref": "#/$defs/EnvironmentRenameParams"
+      },
+      "result": {
+        "$ref": "#/$defs/EnvironmentResult"
+      }
+    },
+    "initialize": {
+      "params": {
+        "$ref": "#/$defs/InitializeParams"
+      },
+      "result": {
+        "$ref": "#/$defs/InitializeResult"
+      }
+    },
+    "mcpServer/delete": {
+      "params": {
+        "$ref": "#/$defs/MCPServerDeleteParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "mcpServer/list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/MCPServerListResult"
+      }
+    },
+    "mcpServer/set": {
+      "params": {
+        "$ref": "#/$defs/MCPServerConfig"
+      },
+      "result": {
+        "$ref": "#/$defs/MCPServerConfig"
+      }
+    },
+    "memory/forget": {
+      "params": {
+        "$ref": "#/$defs/MemoryForgetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "memory/list": {
+      "params": {
+        "$ref": "#/$defs/MemoryListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/MemoryListResult"
+      }
+    },
+    "memory/move": {
+      "params": {
+        "$ref": "#/$defs/MemoryMoveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/MemoryResult"
+      }
+    },
+    "memory/status": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/MemoryStatus"
+      }
+    },
+    "memory/update": {
+      "params": {
+        "$ref": "#/$defs/MemoryUpdateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/MemoryResult"
+      }
+    },
+    "model/list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/ModelListResult"
+      }
+    },
+    "presence/record": {
+      "params": {
+        "$ref": "#/$defs/PresenceRecordParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "presence/summary": {
+      "params": {
+        "$ref": "#/$defs/PresenceSummaryParams"
+      },
+      "result": {
+        "$ref": "#/$defs/PresenceSummaryResult"
+      }
+    },
+    "search": {
+      "params": {
+        "$ref": "#/$defs/SearchParams"
+      },
+      "result": {
+        "$ref": "#/$defs/SearchResult"
+      }
+    },
+    "settings/read": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/SettingsReadResult"
+      }
+    },
+    "settings/update": {
+      "params": {
+        "$ref": "#/$defs/SettingsUpdateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/SettingsRow"
+      }
+    },
+    "settings/updatePermissions": {
+      "params": {
+        "$ref": "#/$defs/SettingsPermissionsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/SettingsRow"
+      }
+    },
+    "skill/delete": {
+      "params": {
+        "$ref": "#/$defs/SkillNameParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "skill/list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/SkillListResult"
+      }
+    },
+    "skill/parse": {
+      "params": {
+        "$ref": "#/$defs/SkillParseParams"
+      },
+      "result": {
+        "$ref": "#/$defs/SkillParseResult"
+      }
+    },
+    "skill/read": {
+      "params": {
+        "$ref": "#/$defs/SkillNameParams"
+      },
+      "result": {
+        "$ref": "#/$defs/SkillReadResult"
+      }
+    },
+    "skill/set": {
+      "params": {
+        "$ref": "#/$defs/SkillSetParams"
+      },
+      "result": {
+        "$ref": "#/$defs/SkillResult"
+      }
+    },
+    "terminal/close": {
+      "params": {
+        "$ref": "#/$defs/TerminalParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "terminal/open": {
+      "params": {
+        "$ref": "#/$defs/TerminalOpenParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TerminalOpenResult"
+      }
+    },
+    "terminal/resize": {
+      "params": {
+        "$ref": "#/$defs/TerminalResizeParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "thread/archive": {
+      "params": {
+        "$ref": "#/$defs/ThreadArchiveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ThreadResult"
+      }
+    },
+    "thread/delete": {
+      "params": {
+        "$ref": "#/$defs/ThreadDeleteParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "thread/list": {
+      "params": {
+        "$ref": "#/$defs/ThreadListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ThreadListResult"
+      }
+    },
+    "thread/markRead": {
+      "params": {
+        "$ref": "#/$defs/ThreadMarkReadParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ThreadResult"
+      }
+    },
+    "thread/read": {
+      "params": {
+        "$ref": "#/$defs/ThreadPageParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ThreadPageResult"
+      }
+    },
+    "thread/rename": {
+      "params": {
+        "$ref": "#/$defs/ThreadRenameParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ThreadResult"
+      }
+    },
+    "thread/resume": {
+      "params": {
+        "$ref": "#/$defs/ThreadPageParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ThreadPageResult"
+      }
+    },
+    "thread/start": {
+      "params": {
+        "$ref": "#/$defs/ThreadStartParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ThreadResult"
+      }
+    },
+    "thread/updatePermissions": {
+      "params": {
+        "$ref": "#/$defs/ThreadPermissionsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ThreadResult"
+      }
+    },
+    "todo/add": {
+      "params": {
+        "$ref": "#/$defs/TodoAddParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TodoResult"
+      }
+    },
+    "todo/list": {
+      "params": {
+        "$ref": "#/$defs/TodoListParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TodoListResult"
+      }
+    },
+    "todo/update": {
+      "params": {
+        "$ref": "#/$defs/TodoUpdateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TodoResult"
+      }
+    },
+    "tool/list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/ToolListResult"
+      }
+    },
+    "turn/interrupt": {
+      "params": {
+        "$ref": "#/$defs/TurnInterruptParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "turn/start": {
+      "params": {
+        "$ref": "#/$defs/TurnStartParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TurnResult"
+      }
+    },
+    "turn/steer": {
+      "params": {
+        "$ref": "#/$defs/TurnSteerParams"
+      },
+      "result": {
+        "$ref": "#/$defs/TurnSteerResult"
+      }
+    },
+    "usage/query": {
+      "params": {
+        "$ref": "#/$defs/UsageQueryParams"
+      },
+      "result": {
+        "$ref": "#/$defs/UsageQueryResult"
+      }
+    },
+    "user/create": {
+      "params": {
+        "$ref": "#/$defs/UserCreateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/UserResult"
+      }
+    },
+    "user/delete": {
+      "params": {
+        "$ref": "#/$defs/UserDeleteParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "user/list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/UserListResult"
+      }
+    },
+    "user/read": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/UserResult"
+      }
+    },
+    "user/update": {
+      "params": {
+        "$ref": "#/$defs/UserUpdateParams"
+      },
+      "result": {
+        "$ref": "#/$defs/UserResult"
+      }
+    },
+    "workspace/add": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceAddParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceResult"
+      }
+    },
+    "workspace/archive": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceArchiveParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceResult"
+      }
+    },
+    "workspace/changes": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceIDParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ChangesResult"
+      }
+    },
+    "workspace/commit": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceCommitParams"
+      },
+      "result": {
+        "$ref": "#/$defs/CommitResult"
+      }
+    },
+    "workspace/diff": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceDiffParams"
+      },
+      "result": {
+        "$ref": "#/$defs/FileDiffResult"
+      }
+    },
+    "workspace/discard": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceDiscardParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "workspace/linkRepository": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceLinkRepositoryParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceResult"
+      }
+    },
+    "workspace/list": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceListResult"
+      }
+    },
+    "workspace/listFiles": {
+      "params": {
+        "$ref": "#/$defs/WorkspacePathParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceFilesResult"
+      }
+    },
+    "workspace/readFile": {
+      "params": {
+        "$ref": "#/$defs/WorkspacePathParams"
+      },
+      "result": {
+        "$ref": "#/$defs/FilePreviewRow"
+      }
+    },
+    "workspace/rename": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceRenameParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceResult"
+      }
+    },
+    "workspace/resolve": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceIDParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceResult"
+      }
+    },
+    "workspace/stage": {
+      "params": {
+        "$ref": "#/$defs/WorkspacePathsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "workspace/startHub": {
+      "params": {
+        "$ref": "#/$defs/Empty"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceResult"
+      }
+    },
+    "workspace/statFile": {
+      "params": {
+        "$ref": "#/$defs/WorkspacePathParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceStatResult"
+      }
+    },
+    "workspace/unstage": {
+      "params": {
+        "$ref": "#/$defs/WorkspacePathsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/Empty"
+      }
+    },
+    "workspace/updateInstructions": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceInstructionsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceResult"
+      }
+    },
+    "workspace/updatePermissions": {
+      "params": {
+        "$ref": "#/$defs/WorkspacePermissionsParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceResult"
+      }
+    },
+    "workspace/updateProviders": {
+      "params": {
+        "$ref": "#/$defs/WorkspaceProvidersParams"
+      },
+      "result": {
+        "$ref": "#/$defs/WorkspaceResult"
+      }
+    }
+  },
+  "notifications": {
+    "catalog/changed": {
+      "$ref": "#/$defs/CatalogChangedNotification"
+    },
+    "cron/changed": {
+      "$ref": "#/$defs/CronChangedNotification"
+    },
+    "environment/changed": {
+      "$ref": "#/$defs/EnvironmentChangedNotification"
+    },
+    "error": {
+      "$ref": "#/$defs/ErrorNotification"
+    },
+    "item/changed": {
+      "$ref": "#/$defs/ItemChangedNotification"
+    },
+    "item/delta": {
+      "$ref": "#/$defs/DeltaNotification"
+    },
+    "mcpServer/changed": {
+      "$ref": "#/$defs/MCPServerChangedNotification"
+    },
+    "memory/changed": {
+      "$ref": "#/$defs/MemoryChangedNotification"
+    },
+    "model/changed": {
+      "$ref": "#/$defs/ModelChangedNotification"
+    },
+    "settings/changed": {
+      "$ref": "#/$defs/SettingsChangedNotification"
+    },
+    "skill/changed": {
+      "$ref": "#/$defs/SkillChangedNotification"
+    },
+    "thread/changed": {
+      "$ref": "#/$defs/ThreadChangedNotification"
+    },
+    "todo/changed": {
+      "$ref": "#/$defs/TodoChangedNotification"
+    },
+    "turn/changed": {
+      "$ref": "#/$defs/TurnChangedNotification"
+    },
+    "user/changed": {
+      "$ref": "#/$defs/UserChangedNotification"
+    },
+    "workspace/changed": {
+      "$ref": "#/$defs/WorkspaceChangedNotification"
+    }
+  },
+  "serverRequests": {
+    "item/tool/requestUserInput": {
+      "params": {
+        "$ref": "#/$defs/UserInputRequestParams"
+      },
+      "result": {
+        "$ref": "#/$defs/UserInputResponse"
+      }
+    },
+    "item/toolCall/requestApproval": {
+      "params": {
+        "$ref": "#/$defs/ApprovalRequestParams"
+      },
+      "result": {
+        "$ref": "#/$defs/ApprovalResponse"
+      }
+    }
+  },
+  "clientNotifications": {
+    "initialized": {
+      "$ref": "#/$defs/Empty"
+    }
+  },
+  "errors": {
+    "-32000": "serverError",
+    "-32002": "notInitialized",
+    "-32004": "notFound",
+    "-32010": "noActiveTurn",
+    "-32011": "turnMismatch",
+    "-32012": "noSuchRequest",
+    "-32014": "workspaceArchived",
+    "-32015": "threadArchived",
+    "-32016": "threadBusy",
+    "-32017": "searchTimedOut",
+    "-32018": "refused",
+    "-32021": "noHub",
+    "-32022": "forbidden",
+    "-32600": "invalidRequest",
+    "-32601": "methodNotFound",
+    "-32602": "invalidParams",
+    "-32603": "internalError",
+    "-32700": "parseError"
+  },
+  "closes": {
+    "1001": {
+      "name": "goingAway",
+      "reconnect": "soon"
+    },
+    "1006": {
+      "name": "abnormal",
+      "reconnect": "backoff"
+    },
+    "1008": {
+      "name": "policyViolation",
+      "reconnect": "backoff"
+    },
+    "1009": {
+      "name": "messageTooBig",
+      "reconnect": "backoff"
+    },
+    "1011": {
+      "name": "internalError",
+      "reconnect": "backoff"
+    },
+    "4000": {
+      "name": "replaced",
+      "reconnect": "never"
+    }
+  },
+  "handshakes": {
+    "401": {
+      "name": "unauthorized",
+      "reconnect": "never"
+    },
+    "403": {
+      "name": "forbidden",
+      "reconnect": "never"
+    },
+    "500": {
+      "name": "internalError",
+      "reconnect": "backoff"
+    },
+    "503": {
+      "name": "unavailable",
+      "reconnect": "retryAfter"
+    }
+  },
+  "limits": {
+    "searchRunes": 200,
+    "searchTerms": 8,
+    "skillBytes": 2097152,
+    "messageBytes": 4194304,
+    "deviceOutputBytes": 1048576,
+    "deviceFileBytes": 8388608,
+    "deviceWaitSeconds": 120
+  },
+  "paths": {
+    "attachment": "/attachments/{thread}/{attachment}",
+    "terminal": "/terminals/{terminal}",
+    "upload": "/uploads",
+    "workspaceFile": "/workspaces/{workspace}/files/{path...}"
+  },
+  "builtinTools": {
+    "edit_file": {
+      "output": {
+        "$ref": "#/$defs/FileOutput"
+      }
+    },
+    "explore-sub-agent": {
+      "arguments": {
+        "$ref": "#/$defs/SubagentCall"
+      },
+      "output": {
+        "$ref": "#/$defs/SubagentLaunched"
+      }
+    },
+    "find_conversations": {
+      "arguments": {
+        "$ref": "#/$defs/FindArgs"
+      },
+      "output": {
+        "$ref": "#/$defs/Found"
+      }
+    },
+    "general-sub-agent": {
+      "arguments": {
+        "$ref": "#/$defs/SubagentCall"
+      },
+      "output": {
+        "$ref": "#/$defs/SubagentLaunched"
+      }
+    },
+    "glob": {
+      "arguments": {
+        "$ref": "#/$defs/Glob"
+      },
+      "output": {
+        "$ref": "#/$defs/GlobOutput"
+      }
+    },
+    "grep": {
+      "arguments": {
+        "$ref": "#/$defs/Grep"
+      },
+      "output": {
+        "$ref": "#/$defs/GrepOutput"
+      }
+    },
+    "list_conversations": {
+      "arguments": {
+        "$ref": "#/$defs/HubListConversations"
+      },
+      "output": {
+        "$ref": "#/$defs/HubConversations"
+      }
+    },
+    "list_models": {
+      "output": {
+        "$ref": "#/$defs/HubModels"
+      }
+    },
+    "list_workspaces": {
+      "output": {
+        "$ref": "#/$defs/HubWorkspaces"
+      }
+    },
+    "read_conversation": {
+      "arguments": {
+        "$ref": "#/$defs/HubReadConversation"
+      },
+      "output": {
+        "$ref": "#/$defs/HubTurns"
+      }
+    },
+    "read_conversation_trace": {
+      "arguments": {
+        "$ref": "#/$defs/TraceArgs"
+      },
+      "output": {
+        "$ref": "#/$defs/Trace"
+      }
+    },
+    "read_file": {
+      "arguments": {
+        "$ref": "#/$defs/ReadFile"
+      },
+      "output": {
+        "$ref": "#/$defs/ReadFileOutput"
+      }
+    },
+    "read_workspace_readme": {
+      "arguments": {
+        "$ref": "#/$defs/ReadmeArgs"
+      },
+      "output": {
+        "$ref": "#/$defs/Readme"
+      }
+    },
+    "request_user_input": {
+      "arguments": {
+        "$ref": "#/$defs/UserInputRequest"
+      },
+      "output": {
+        "$ref": "#/$defs/UserInputAnswers"
+      }
+    },
+    "run_command": {
+      "output": {
+        "$ref": "#/$defs/CommandOutput"
+      }
+    },
+    "send_message": {
+      "arguments": {
+        "$ref": "#/$defs/HubSendMessage"
+      },
+      "output": {
+        "$ref": "#/$defs/HubMessageSent"
+      }
+    },
+    "set_conversation_model": {
+      "arguments": {
+        "$ref": "#/$defs/HubSetConversationModel"
+      },
+      "output": {
+        "$ref": "#/$defs/HubSetConversationModel"
+      }
+    },
+    "start_conversation": {
+      "arguments": {
+        "$ref": "#/$defs/HubStartConversation"
+      },
+      "output": {
+        "$ref": "#/$defs/HubMessageSent"
+      }
+    },
+    "update_plan": {
+      "arguments": {
+        "$ref": "#/$defs/Plan"
+      }
+    },
+    "verify-sub-agent": {
+      "arguments": {
+        "$ref": "#/$defs/SubagentCall"
+      },
+      "output": {
+        "$ref": "#/$defs/SubagentLaunched"
+      }
+    },
+    "write_file": {
+      "output": {
+        "$ref": "#/$defs/FileOutput"
+      }
+    }
+  },
+  "providers": [
+    "cron",
+    "skills",
+    "conversations",
+    "memory"
+  ]
+}
