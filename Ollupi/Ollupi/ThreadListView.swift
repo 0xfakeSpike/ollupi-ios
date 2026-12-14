@@ -125,6 +125,13 @@ struct ConversationTab: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sidebar = false
 
+    private func title(for id: String) -> String {
+        if let thread = controller.threadDetail.thread, thread.id == id, !thread.title.isEmpty {
+            return thread.title
+        }
+        return controller.threadList.threads.first { $0.id == id && !$0.title.isEmpty }?.title ?? "新对话"
+    }
+
     var body: some View {
         @Bindable var controller = controller
         ZStack(alignment: .leading) {
@@ -132,6 +139,8 @@ struct ConversationTab: View {
                 ThreadListView(sidebar: $sidebar)
                     .navigationDestination(for: String.self) { id in
                         ThreadDetailView(threadID: id, detail: controller.threadDetail)
+                            .navigationTitle(title(for: id))
+                            .navigationBarTitleDisplayMode(.inline)
                     }
             }
             .onChange(of: controller.path) { _, path in
@@ -267,8 +276,6 @@ struct AgentHome: View {
                 ThreadDetailView(threadID: id, detail: controller.agentDetail).id(id)
             } else {
                 welcome
-                    .navigationTitle("Super Agent")
-                    .navigationBarTitleDisplayMode(.inline)
             }
         }
         .onChange(of: controller.agentDraft) { _, text in

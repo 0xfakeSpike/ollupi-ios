@@ -40,7 +40,7 @@ struct RootView: View {
             if controller.showsMainUI {
                 TabView {
                     Tab("Super Agent", systemImage: "sparkles") {
-                        NavigationStack { AgentHome() }
+                        AgentHome()
                     }
                     Tab("对话", systemImage: "bubble.left.and.bubble.right") {
                         ConversationTab()

@@ -85,8 +85,6 @@ struct ThreadDetailView: View {
             if detail.needsRefresh { Task { await controller.reloadDetail(detail) } }
         }
         .onDisappear { detail.visible = false }
-        .navigationTitle(detail.thread?.title.nonEmptyTitle ?? controller.threadList.threads.first(where: { $0.id == threadID })?.title.nonEmptyTitle ?? "新对话")
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $activeApproval) { approval in
             ApprovalSheet(approval: approval) { decision in
                 Task { await controller.respond(to: approval, decision: decision) }
@@ -191,10 +189,6 @@ struct ThreadDetailView: View {
             }
         }
     }
-}
-
-private extension String {
-    var nonEmptyTitle: String? { isEmpty ? nil : self }
 }
 
 struct Composer: View {
