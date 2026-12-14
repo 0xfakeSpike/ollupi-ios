@@ -8,6 +8,7 @@ struct OllupiApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .background(KeyboardDismissal())
                 .environment(controller)
                 .task { controller.resumeSaved() }
                 .tint(.duskInk)
@@ -22,6 +23,50 @@ struct OllupiApp: App {
                     controller.connect(url: url, settings: saved)
                 }
 #endif
+        }
+    }
+}
+
+/// Observe taps on this window, including its sheets, without taking touches
+/// away from buttons, links, scroll views or text selection.
+private struct KeyboardDismissal: UIViewRepresentable {
+    func makeUIView(context: Context) -> Observer {
+        let observer = Observer()
+        observer.isUserInteractionEnabled = false
+        return observer
+    }
+
+    func updateUIView(_ uiView: Observer, context: Context) {}
+
+    final class Observer: UIView, UIGestureRecognizerDelegate {
+        private lazy var tap: UITapGestureRecognizer = {
+            let gesture = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
+            gesture.cancelsTouchesInView = false
+            gesture.delaysTouchesEnded = false
+            gesture.delegate = self
+            return gesture
+        }()
+
+        override func willMove(toWindow newWindow: UIWindow?) {
+            super.willMove(toWindow: newWindow)
+            tap.view?.removeGestureRecognizer(tap)
+            newWindow?.addGestureRecognizer(tap)
+        }
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            var view = touch.view
+            while let current = view {
+                if current is UITextField || (current as? UITextView)?.isEditable == true { return false }
+                view = current.superview
+            }
+            return true
+        }
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+
+        @objc private func dismissKeyboard() {
+            window?.endEditing(false)
         }
     }
 }
