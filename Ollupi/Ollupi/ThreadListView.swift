@@ -6,6 +6,7 @@ struct ThreadListView: View {
     @State private var query = ""
     @Binding var sidebar: Bool
     @State private var creating = false
+    @FocusState private var searching: Bool
     private var list: ThreadListStore { controller.threadList }
     private func workspace(_ id: String) -> String {
         if controller.isHub(id) { return "Super Agent" }
@@ -22,8 +23,85 @@ struct ThreadListView: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            conversationBar
+            conversations
+        }
+        .background(Color.duskCanvas.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .onChange(of: list.selectedWorkspaceId) { _, _ in query = "" }
+    }
+
+    private var conversationBar: some View {
+        let name = list.selectedWorkspaceId.map(workspace) ?? "全部对话"
+        return HStack(spacing: 10) {
+            Button {
+                sidebar = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "sidebar.left").font(.title3)
+                    Text(name).font(.subheadline.weight(.semibold))
+                        .lineLimit(1).truncationMode(.middle).frame(maxWidth: 86, alignment: .leading)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("切换工作区")
+            .accessibilityValue(name)
+
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("搜索对话", text: $query)
+                    .textFieldStyle(.plain)
+                    .focused($searching)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .onSubmit { searching = false }
+                if !query.isEmpty {
+                    Button {
+                        query = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("清空搜索")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(Color.duskText)
+            .padding(.leading, 12)
+            .padding(.trailing, query.isEmpty ? 12 : 0)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Color.duskSurface, in: Capsule())
+            .contentShape(Capsule())
+            .onTapGesture { searching = true }
+
+            Button {
+                searching = false
+                creating = true
+                Task { await controller.newThread(); creating = false }
+            } label: {
+                Group {
+                    if creating { ProgressView() } else { Image(systemName: "square.and.pencil").font(.title2) }
+                }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("新建对话")
+            .disabled(!controller.isConnected || creating)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Color.duskInk)
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .padding(.vertical, 6)
+    }
+
+    private var conversations: some View {
         let rows = visible
-        List {
+        return List {
             if let phase = list.phase, rows.isEmpty {
                 SyncHint(phase.rawValue).listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
@@ -58,29 +136,7 @@ struct ThreadListView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(Color.duskCanvas.ignoresSafeArea())
-        .navigationTitle(list.selectedWorkspaceId.map(workspace) ?? "全部对话")
-        .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索对话")
-        .onChange(of: list.selectedWorkspaceId) { _, _ in query = "" }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    sidebar = true
-                } label: { Image(systemName: "sidebar.left") }
-                .accessibilityLabel("工作区")
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    creating = true
-                    Task { await controller.newThread(); creating = false }
-                } label: {
-                    if creating { ProgressView() } else { Image(systemName: "square.and.pencil") }
-                }
-                .accessibilityLabel("新建对话")
-                .disabled(!controller.isConnected || creating)
-            }
-        }
+        .scrollDismissesKeyboard(.immediately)
         .refreshable { await controller.refresh() }
     }
 
@@ -139,6 +195,7 @@ struct ConversationTab: View {
                 ThreadListView(sidebar: $sidebar)
                     .navigationDestination(for: String.self) { id in
                         ThreadDetailView(threadID: id, detail: controller.threadDetail)
+                            .toolbar(.visible, for: .navigationBar)
                             .navigationTitle(title(for: id))
                             .navigationBarTitleDisplayMode(.inline)
                     }
