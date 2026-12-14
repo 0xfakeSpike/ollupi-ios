@@ -16,14 +16,12 @@ struct ConnectionView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    VStack(spacing: 6) {
-                        OllupiMark(size: 78)
-                        OllupiWordmark(width: 120)
-                        Text("连接服务器，继续你的对话")
-                            .font(.subheadline).foregroundStyle(Color.duskMuted)
-                    }.frame(maxWidth: .infinity).padding(.top, 12).padding(.bottom, 4)
-                    VStack(alignment: .leading, spacing: 14) {
+                VStack(spacing: 16) {
+                    HStack(spacing: 10) {
+                        OllupiMark(size: 52)
+                        OllupiWordmark(width: 108)
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
                         field("服务器地址", icon: "globe") {
                             TextField("wss://gateway.example.com", text: $form.address)
                                 .keyboardType(.URL).focused($focused, equals: .address)
@@ -44,13 +42,10 @@ struct ConnectionView: View {
                                 .submitLabel(access ? .next : .done).onSubmit { focused = access ? .id : nil }
                         }
                     }.foregroundStyle(Color.duskText).panel().disabled(busy)
-                    VStack(alignment: .leading, spacing: 16) {
-                        Toggle(isOn: $access) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Cloudflare Access").font(.headline)
-                                Text("仅在服务器启用 Access 时打开").font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggle("Cloudflare Access", isOn: $access)
+                            .font(.headline)
+                            .accessibilityHint("仅在服务器启用 Access 时打开")
                         if access {
                             Divider()
                             field("Access Client ID", icon: "person.text.rectangle") {
@@ -67,7 +62,7 @@ struct ConnectionView: View {
                     if let message = validation.isEmpty ? controller.lastError : validation {
                         Label(message, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.red)
                     }
-                    VStack(spacing: 14) {
+                    VStack(spacing: 8) {
                         Button {
                             focused = nil
                             if busy { Task { await controller.disconnect() } } else { connect() }
@@ -76,7 +71,7 @@ struct ConnectionView: View {
                                 if busy { ProgressView().tint(.duskOnInk) }
                                 Text(busy ? "正在连接 · 点击取消" : "连接服务器")
                                 if !busy { Image(systemName: "arrow.right") }
-                            }.font(.headline).foregroundStyle(Color.duskOnInk).frame(maxWidth: .infinity).padding(.vertical, 8)
+                            }.font(.headline).foregroundStyle(Color.duskOnInk).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent).tint(.duskInk).controlSize(.large)
                         .disabled(!busy && (form.address.isEmpty || form.token.isEmpty))
@@ -84,11 +79,18 @@ struct ConnectionView: View {
                             .font(.caption).foregroundStyle(.secondary)
                         if !savedAddress.isEmpty {
                             Button("忘记此服务器") { confirmForget = true }
-                                .font(.subheadline).disabled(busy).padding(.top, 10)
+                                .font(.subheadline).frame(minHeight: 44).disabled(busy)
                         }
                     }
-                }.padding(22).frame(maxWidth: 530).frame(maxWidth: .infinity)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .frame(maxWidth: 500)
+                .frame(maxWidth: .infinity)
             }
+            .toolbar(.hidden, for: .navigationBar)
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize)
             .background { DuskGround() }
             .scrollDismissesKeyboard(.interactively)
             .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -113,9 +115,9 @@ struct ConnectionView: View {
     }
 
     private func field<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Label(title, systemImage: icon).font(.subheadline.weight(.semibold)).foregroundStyle(Color.duskInk)
-            content().accessibilityLabel(title).frame(minHeight: 30)
+        VStack(alignment: .leading, spacing: 2) {
+            Label(title, systemImage: icon).font(.footnote.weight(.semibold)).foregroundStyle(Color.duskInk)
+            content().accessibilityLabel(title).frame(minHeight: 32)
         }
     }
 
@@ -138,8 +140,9 @@ struct ConnectionView: View {
 
 private extension View {
     func panel() -> some View {
-        padding(18).background(Color.duskCanvas, in: RoundedRectangle(cornerRadius: 22))
-            .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.duskText.opacity(0.07)))
+        padding(.horizontal, 16).padding(.vertical, 12)
+            .background(Color.duskCanvas, in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.duskText.opacity(0.07)))
             .shadow(color: .black.opacity(0.045), radius: 12, y: 5)
     }
 }
