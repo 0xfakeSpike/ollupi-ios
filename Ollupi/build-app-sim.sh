@@ -62,9 +62,9 @@ cat > "$APP/Info.plist" <<'PLIST'
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.4</string>
+	<string>1.0.5</string>
 	<key>CFBundleVersion</key>
-	<string>5</string>
+	<string>6</string>
 	<key>MinimumOSVersion</key>
 	<string>27.0</string>
 	<key>UIDeviceFamily</key>

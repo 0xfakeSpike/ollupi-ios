@@ -15,7 +15,11 @@ final class ThreadDetailStore {
     var inheritedConnection: String? { thread?.nextConnection ?? turns.last?.model.connection }
     var error: String?
     private var generation = 0
-    private var cache: [ThreadPageResult] = []
+    var storage: ConversationCache?
+    var lastLoadMS: Int?
+    var cacheError: String?
+    private var saveTask: Task<Void, Never>?
+    private var lastSequence = 0
     var visible = false
     var needsRefresh = false
     private(set) var showingCache = false
@@ -23,24 +27,35 @@ final class ThreadDetailStore {
 
     func clearSession() {
         reset()
-        cache = []
+        storage = nil
+        lastLoadMS = nil
+        cacheError = nil
         visible = false
     }
 
     func forget(_ id: String) {
-        if threadId == id { reset() }
-        cache.removeAll { $0.thread.id == id }
+        if threadId == id { thread = nil; reset() }
     }
 
     private func remember() {
-        guard let thread, !showingCache, error == nil else { return }
-        let tail = Array(items.suffix(30))
-        let turnIDs = Set(tail.map(\.turnId))
-        cache.removeAll { $0.thread.id == thread.id }
-        cache.append(ThreadPageResult(hasMore: hasMore || items.count > tail.count, items: tail,
-            seq: 0, thread: thread, turns: turns.filter { turnIDs.contains($0.id) }))
-        if cache.count > 6 { cache.removeFirst() }
+        guard let storage, let thread, !showingCache, !isLoading else { return }
+        let tail = Array(items.suffix(24))
+        let ids = Set(tail.map(\.turnId))
+        let page = ThreadPageResult(hasMore: hasMore || items.count > tail.count, items: tail,
+                                    seq: lastSequence, thread: thread, turns: turns.filter { ids.contains($0.id) })
+        Task { [weak self] in
+            do { try await storage.save(page) }
+            catch { self?.cacheError = "对话缓存写入失败" }
+        }
     }
+
+    func cancelLoad() {
+        generation += 1
+        isLoading = false
+        buffered = []
+        if threadId != nil { needsRefresh = true }
+    }
+
     private var buffered: [GatewayEvent] = []
     private(set) var hasMore = false
     private(set) var isLoading = false
@@ -52,18 +67,9 @@ final class ThreadDetailStore {
 
     // MARK: Loading
 
-    func load(client: GatewayClient, threadId: String) async {
-        if self.threadId == threadId && isLoading { return }
-        if self.threadId != threadId {
-            reset()
-            if let saved = cache.last(where: { $0.thread.id == threadId }) {
-                thread = saved.thread
-                items = saved.items
-                turns = saved.turns
-                hasMore = saved.hasMore
-                showingCache = true
-            }
-        }
+    func load(client: GatewayClient?, threadId: String) async {
+        if self.threadId == threadId && isLoading && client != nil { return }
+        if self.threadId != threadId { reset() }
         needsRefresh = false
         self.threadId = threadId
         generation += 1
@@ -71,14 +77,32 @@ final class ThreadDetailStore {
         isLoading = true
         error = nil
         buffered = []
+        if thread == nil, let saved = await storage?.page(threadId), request == generation {
+            thread = saved.thread
+            items = saved.items
+            turns = saved.turns
+            lastSequence = saved.seq
+            hasMore = saved.hasMore
+            showingCache = true
+        }
+        guard request == generation else { return }
+        guard let client else {
+            isLoading = false
+            needsRefresh = true
+            if thread == nil { error = "此对话尚未缓存，联网后会自动加载。" }
+            return
+        }
+        let begin = ContinuousClock.now
         do {
             let page = try await client.threadResume(threadId: threadId)
             guard request == generation else { return }
+            lastLoadMS = begin.elapsedMS
+            lastSequence = page.seq
             thread = page.thread
             let fresh = page.items.sorted { $0.seq < $1.seq }
             // Retain previously paged history only when the two windows overlap.
             let earlier: [ItemRow]
-            if !showingCache, page.hasMore, let first = fresh.first,
+            if page.hasMore, let first = fresh.first,
                let index = items.firstIndex(where: { $0.id == first.id }) {
                 earlier = Array(items.prefix(index))
             } else { earlier = [] }
@@ -90,6 +114,7 @@ final class ThreadDetailStore {
             revision += 1
             isLoading = false
             for event in buffered { receive(event, after: page.seq) }
+            remember()
         } catch {
             guard request == generation else { return }
             isLoading = false
@@ -103,17 +128,29 @@ final class ThreadDetailStore {
         if isLoading { buffered.append(event); return }
         switch event {
         case .threadChanged(let note) where note.seq > seq && note.threadId == threadId:
+            lastSequence = max(lastSequence, note.seq)
             thread = note.thread
-        case .itemChanged(let note) where note.seq > seq: upsert(note.item)
-        case .turnChanged(let note) where note.seq > seq: upsertTurn(note.turn)
-        case .itemDelta(let note): apply(delta: note)
-        default: break
+        case .itemChanged(let note) where note.seq > seq:
+            lastSequence = max(lastSequence, note.seq)
+            upsert(note.item)
+        case .turnChanged(let note) where note.seq > seq:
+            lastSequence = max(lastSequence, note.seq)
+            upsertTurn(note.turn)
+        case .itemDelta(let note): apply(delta: note); return
+        default: return
+        }
+        saveTask?.cancel()
+        saveTask = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            self?.remember()
         }
     }
 
     /// Merges an older page fetched via `threadRead(beforeSeq:)`.
     func prepend(page: ThreadPageResult) {
         hasMore = page.hasMore
+        let knownTurns = Set(turns.map(\.id))
+        turns = page.turns.filter { !knownTurns.contains($0.id) } + turns
         let known = Set(items.map(\.id))
         items.append(contentsOf: page.items.filter { !known.contains($0.id) })
         items.sort { $0.seq < $1.seq }
@@ -155,7 +192,9 @@ final class ThreadDetailStore {
     }
 
     func reset() {
+        saveTask?.cancel()
         remember()
+        lastSequence = 0
         needsRefresh = false
         showingCache = false
         generation += 1

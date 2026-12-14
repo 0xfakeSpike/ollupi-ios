@@ -26,13 +26,15 @@ struct ThreadDetailView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if detail.isLoading && !detail.items.isEmpty {
+            if !controller.isConnected && !detail.items.isEmpty {
+                Label("正在阅读本地缓存", systemImage: "internaldrive").font(.caption).foregroundStyle(.secondary)
+            } else if detail.isLoading && !detail.items.isEmpty {
                 SyncHint(detail.showingCache ? "已显示缓存，正在同步最新消息…" : "正在更新对话…")
                     .padding(.horizontal, 20)
             }
             if let error = detail.error {
                 Text(error).foregroundStyle(.red)
-                Button("重试") { Task { await controller.reloadDetail(detail) } }
+                if controller.isConnected { Button("重试") { Task { await controller.reloadDetail(detail) } } }
             }
             if detail.items.isEmpty {
                 if detail.isLoading {

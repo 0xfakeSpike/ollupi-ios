@@ -9,6 +9,7 @@ struct OllupiApp: App {
         WindowGroup {
             RootView()
                 .environment(controller)
+                .task { controller.resumeSaved() }
                 .tint(.duskInk)
                 .environment(\.locale, Locale(identifier: "zh_CN"))
 #if DEBUG && targetEnvironment(simulator)
@@ -52,8 +53,13 @@ struct RootView: View {
                 .safeAreaInset(edge: .top) {
                     if !controller.isConnected {
                         HStack {
-                            ProgressView()
-                            Text(controller.connectionLabel)
+                            if case .failed = controller.state {
+                                Button("重新连接") { controller.retryConnection() }
+                                Text("离线缓存")
+                            } else {
+                                ProgressView()
+                                Text(controller.connectionLabel)
+                            }
                             Button("断开") { Task { await controller.disconnect() } }
                         }.padding(8).frame(maxWidth: .infinity).background(.bar)
                     }
@@ -66,10 +72,10 @@ struct RootView: View {
             }
         }
         .onChange(of: phase) { _, new in
-            if new == .background { wasBackgrounded = true }
+            if new == .background { wasBackgrounded = true; controller.background() }
             if new == .active && wasBackgrounded {
                 wasBackgrounded = false
-                if controller.isConnected { Task { await controller.refresh(foreground: true) } }
+                controller.foreground()
             }
         }
         .animation(.default, value: controller.showsMainUI)
