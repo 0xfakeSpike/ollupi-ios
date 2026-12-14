@@ -45,7 +45,7 @@ struct ApprovalSheet: View {
                                     .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.bordered)
-                            .tint(decision == .decline ? .red : .lagoon)
+                            .tint(decision == .decline ? .red : .duskInk)
                             .controlSize(.large)
                         }
                     }
@@ -54,6 +54,7 @@ struct ApprovalSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
             }
+            .background(Color.duskCanvas.ignoresSafeArea())
             .navigationTitle("需要审批")
             .navigationBarTitleDisplayMode(.inline)
         }

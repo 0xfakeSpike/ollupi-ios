@@ -25,7 +25,7 @@ struct ThreadListView: View {
         let rows = visible
         List {
             if let phase = list.phase, phase != .older {
-                SyncHint(phase.rawValue).listRowSeparator(.hidden)
+                SyncHint(phase.rawValue).listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
             if let error = list.error {
                 VStack(alignment: .leading, spacing: 8) {
@@ -41,27 +41,32 @@ struct ThreadListView: View {
                                   hasDraft: !(controller.drafts[thread.id] ?? "").isEmpty)
                 }
                 .buttonStyle(.plain)
+                .listRowBackground(Color.clear)
                 .disabled(!controller.isConnected)
                 .contextMenu {
                     Button("复制标题", systemImage: "doc.on.doc") { UIPasteboard.general.string = thread.title }
                 }
             }
             if list.phase == .older {
-                SyncHint("正在加载更早的对话…").listRowSeparator(.hidden)
+                SyncHint("正在加载更早的对话…").listRowSeparator(.hidden).listRowBackground(Color.clear)
             } else if rows.isEmpty && list.error == nil && !list.isLoading && !list.hasMore {
-                ContentUnavailableView(
-                    !query.isEmpty ? "没有匹配的对话" : "开始新对话",
-                    systemImage: !query.isEmpty ? "magnifyingglass" : "bubble.left.and.bubble.right",
-                    description: Text(list.hasMore ? "可继续加载更早的对话" : query.isEmpty ? "点右上角的写作按钮，向 Ollupi 描述任务。" : "试试其他关键词或工作区。")
-                ).listRowSeparator(.hidden)
+                ContentUnavailableView {
+                    Image(decorative: query.isEmpty ? "Wolf-rest" : "Wolf-sniff")
+                        .resizable().scaledToFit().frame(width: 96, height: 96)
+                    Text(query.isEmpty ? "开始新对话" : "没有匹配的对话").foregroundStyle(Color.duskText)
+                } description: {
+                    Text(query.isEmpty ? "点右上角的写作按钮，向 Ollupi 描述任务。" : "试试其他关键词或工作区。")
+                }.listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
             if list.hasMore && !list.isLoading {
                 Button("加载更早的对话") { Task { await controller.loadMoreThreads() } }
-                    .frame(maxWidth: .infinity).listRowSeparator(.hidden)
+                    .frame(maxWidth: .infinity).listRowSeparator(.hidden).listRowBackground(Color.clear)
 
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.duskCanvas.ignoresSafeArea())
         .navigationTitle(list.selectedWorkspaceId.map(workspace) ?? "全部对话")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索对话")
@@ -96,23 +101,23 @@ private struct ThreadRowView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(thread.title.isEmpty ? "新对话" : thread.title)
+            Text(thread.title.isEmpty ? "新对话" : thread.title).foregroundStyle(Color.duskText)
                 .font(.body.weight(.medium)).lineLimit(2).lineSpacing(3)
                 .multilineTextAlignment(.leading)
             HStack(spacing: 8) {
                 if hasDraft { Text("草稿").foregroundStyle(.orange) }
                 switch thread.status {
-                case .active: Label("进行中", systemImage: "waveform").foregroundStyle(Color.lagoon)
+                case .active: Label("进行中", systemImage: "waveform").foregroundStyle(Color.duskInk)
                 case .waitingOnApproval: Label("待审批", systemImage: "hand.raised").foregroundStyle(.orange)
-                case .waitingOnUserInput: Label("待回答", systemImage: "questionmark.bubble").foregroundStyle(.blue)
-                case .waitingOnClient: Label("等待客户端", systemImage: "desktopcomputer").foregroundStyle(.purple)
+                case .waitingOnUserInput: Label("待回答", systemImage: "questionmark.bubble").foregroundStyle(Color.duskAccent)
+                case .waitingOnClient: Label("等待客户端", systemImage: "desktopcomputer").foregroundStyle(Color.duskInk)
                 case .idle: EmptyView()
                 }
                 if thread.role == .radarMainAgent || thread.title.hasPrefix("Radar · @") {
-                    Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(Color.lagoon)
+                    Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(Color.duskInk)
                         .accessibilityLabel("Radar")
                 }
-                Text(workspace).foregroundStyle(workspace == "Super Agent" ? Color.lagoon : Color.secondary).lineLimit(1).truncationMode(.middle)
+                Text(workspace).foregroundStyle(workspace == "Super Agent" ? Color.duskInk : Color.secondary).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 0)
                 Text(thread.updatedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
                     .layoutPriority(1)
@@ -156,7 +161,7 @@ struct ConversationTab: View {
                     WorkspaceDrawer(sidebar: $sidebar)
                         .frame(width: min(geometry.size.width * 0.85, 370))
                         .frame(maxHeight: .infinity)
-                        .background(Color(.systemBackground).ignoresSafeArea())
+                        .background { DuskGround() }
                         .simultaneousGesture(DragGesture(minimumDistance: 25).onEnded { drag in
                             if drag.translation.width < -60 && abs(drag.translation.height) < -drag.translation.width {
                                 sidebar = false
@@ -183,7 +188,8 @@ private struct WorkspaceDrawer: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                Text("工作区").font(.title2.bold())
+                OllupiWordmark(width: 88)
+                Image(decorative: "Dragonfly").resizable().scaledToFit().frame(width: 36, height: 32)
                 Spacer()
                 Button { sidebar = false } label: {
                     Image(systemName: "xmark").frame(width: 44, height: 44)
@@ -193,7 +199,7 @@ private struct WorkspaceDrawer: View {
                 Image(systemName: "magnifyingglass")
                 TextField("查找工作区", text: $query).autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
-            }.padding(11).background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 13))
+            }.padding(11).background(Color.duskCanvas, in: RoundedRectangle(cornerRadius: 13))
                 .padding(.horizontal, 16)
             ScrollView {
                 LazyVStack(spacing: 4) {
@@ -214,7 +220,7 @@ private struct WorkspaceDrawer: View {
             }.scrollDismissesKeyboard(.interactively)
             Divider()
             HStack {
-                Circle().fill(controller.isConnected ? Color.lagoon : Color.orange).frame(width: 8, height: 8)
+                Circle().fill(controller.isConnected ? Color.duskInk : Color.orange).frame(width: 8, height: 8)
                 Text(controller.connectionLabel).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
                 Spacer()
                 Button("断开") { confirm = true }.frame(minHeight: 44)
@@ -241,8 +247,8 @@ private struct WorkspaceDrawer: View {
             }
             .font(.body.weight(selected ? .semibold : .regular))
             .padding(.horizontal, 14).frame(minHeight: 50)
-            .foregroundStyle(selected ? Color.lagoon : Color.primary)
-            .background(selected ? Color.lagoon.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 14))
+            .foregroundStyle(selected ? Color.duskInk : Color.duskText)
+            .background(selected ? Color.duskInk.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 14))
             .contentShape(Rectangle())
         }.accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -276,10 +282,12 @@ struct AgentHome: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         Spacer(minLength: 12)
-                        OllupiMark(size: 58)
-                        Text("今天想让我做什么？").font(.title.bold()).padding(.top, 6)
-                        Text("把事情交给我，我会跨项目安排和跟进。")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                        VStack(spacing: 8) {
+                            Image(decorative: "Wolf-listen").resizable().scaledToFit().frame(width: 110, height: 110)
+                            Text("今天想让我做什么？").font(.title2.bold()).foregroundStyle(Color.duskText)
+                            Text("我可以跨工作区安排任务、跟进进展。")
+                                .font(.subheadline).foregroundStyle(Color.duskMuted)
+                        }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
                         VStack(spacing: 8) {
                             suggestion("汇总各项目的最新进展", "chart.bar")
                             suggestion("整理需要我确认的事项", "checklist")
@@ -303,7 +311,7 @@ struct AgentHome: View {
             Composer(isAgent: true, text: $controller.agentDraft, sending: controller.startingAgent, ready: controller.isConnected) {
                 Task { _ = await controller.sendToAgent() }
             }.focused($focused).disabled(controller.startingAgent)
-        }.background(LinearGradient(colors: [Color.lagoon.opacity(0.09), Color(.systemBackground), Color(.systemBackground)], startPoint: .topTrailing, endPoint: .bottom))
+        }.background(Color.duskCanvas.ignoresSafeArea())
     }
 
     private func suggestion(_ title: String, _ icon: String) -> some View {
@@ -317,7 +325,7 @@ struct AgentHome: View {
                 Spacer()
                 Image(systemName: "arrow.up.left").font(.caption)
             }.padding(.horizontal, 16).frame(minHeight: 52)
-                .background(Color.lagoon.opacity(0.065), in: RoundedRectangle(cornerRadius: 16))
+                .background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 16))
         }.disabled(controller.startingAgent || !controller.agentDraft.isEmpty)
     }
 }

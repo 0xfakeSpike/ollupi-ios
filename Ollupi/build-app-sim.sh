@@ -62,9 +62,9 @@ cat > "$APP/Info.plist" <<'PLIST'
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.3</string>
+	<string>1.0.4</string>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>5</string>
 	<key>MinimumOSVersion</key>
 	<string>27.0</string>
 	<key>UIDeviceFamily</key>
@@ -75,6 +75,10 @@ cat > "$APP/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
+xcrun actool Ollupi/Assets.xcassets --compile "$APP" --platform iphonesimulator \
+  --minimum-deployment-target 27.0 --target-device iphone --target-device ipad \
+  --app-icon AppIcon --output-partial-info-plist "$OUT/assets.plist"
+/usr/libexec/PlistBuddy -c "Merge '$OUT/assets.plist'" "$APP/Info.plist"
 codesign --force --sign - "$APP/libOllupiProtocol.dylib"
 codesign --force --sign - "$APP"
 echo "BUILD OK: $APP"

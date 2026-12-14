@@ -17,7 +17,7 @@ struct ItemRowView: View {
                 } else {
                     VStack(alignment: .trailing, spacing: 6) {
                     if item.sentByThreadId != nil {
-                        Label("Super Agent 代你发来", systemImage: "sparkles").font(.caption).foregroundStyle(Color.lagoon)
+                        Label("Super Agent 代你发来", systemImage: "sparkles").font(.caption).foregroundStyle(Color.duskInk)
                     }
                     bubble(text: item.text ?? "", isUser: true)
                     }
@@ -52,15 +52,14 @@ struct ItemRowView: View {
     private func bubble(text: String, isUser: Bool) -> some View {
         if !text.isEmpty {
             if isUser {
-                Text(text).textSelection(.enabled)
+                Text(text).foregroundStyle(Color.duskText).textSelection(.enabled)
                     .padding(.horizontal, 16).padding(.vertical, 12)
-                    .background(Color.lagoon.opacity(0.11), in: RoundedRectangle(cornerRadius: 20))
+                    .background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 20))
                     .padding(.leading, 36).frame(maxWidth: .infinity, alignment: .trailing)
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 7) {
-                        OllupiMark(size: 22)
-                        Text(isRadar ? "Radar" : isAgent ? "Super Agent" : "Ollupi").font(.subheadline.bold())
+                        Text(isRadar ? "Radar" : isAgent ? "Super Agent" : "Ollupi").font(.subheadline.weight(.semibold)).foregroundStyle(Color.duskInk)
                         if item.status == .inProgress { ProgressView().controlSize(.mini) }
                         Spacer()
                         Text(item.startedAt, style: .time).font(.caption).foregroundStyle(.secondary)
@@ -134,7 +133,7 @@ struct ItemRowView: View {
                 Spacer()
                 statusBadge
             }.font(.subheadline.weight(.medium))
-        }.padding(12).background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+        }.padding(12).background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 14))
     }
     @ViewBuilder
     private func systemNotice(icon: String, text: String, tint: Color) -> some View {
@@ -164,7 +163,7 @@ struct ItemRowView: View {
         case .completed:
             Image(systemName: "checkmark.circle.fill")
                 .font(.caption2)
-                .foregroundStyle(.green)
+                .foregroundStyle(Color.duskInk)
         case .failed:
             Image(systemName: "xmark.circle.fill")
                 .font(.caption2)
@@ -199,7 +198,7 @@ private struct CodeBlock: View {
             ScrollView(.horizontal) {
                 Text(code).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding(12)
             }
-        }.background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+        }.background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -248,7 +247,7 @@ private struct ActivitySummary: View {
             } label: {
                 HStack(spacing: 8) {
                     if running { ProgressView().controlSize(.small) }
-                    else { Image(systemName: "list.bullet.indent").foregroundStyle(Color.lagoon) }
+                    else { Image(systemName: "list.bullet.indent").foregroundStyle(Color.duskInk) }
                     Text(running ? "执行中" : "执行过程").fontWeight(.medium)
                     Text(tools > 0 ? "\(tools) 次调用" : "\(steps.count) 步").foregroundStyle(.secondary)
                     Spacer(minLength: 0)
@@ -256,7 +255,7 @@ private struct ActivitySummary: View {
                     if declined > 0 { Text("\(declined) 拒绝").foregroundStyle(.orange) }
                     Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption.bold()).foregroundStyle(.secondary)
                 }.font(.subheadline).padding(.horizontal, 13).frame(minHeight: 44)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+                    .background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 14))
                     .contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityValue(expanded ? "已展开" : "已折叠")
             if expanded {
@@ -270,7 +269,7 @@ private struct ActivitySummary: View {
                     }
                 }
                 .padding(.leading, 14).padding(.vertical, 6)
-                .overlay(alignment: .leading) { Capsule().fill(Color.lagoon.opacity(0.25)).frame(width: 2) }
+                .overlay(alignment: .leading) { Capsule().fill(Color.duskInk.opacity(0.25)).frame(width: 2) }
             }
         }
     }
@@ -285,9 +284,9 @@ private struct RadarCard: View {
             HStack(spacing: 7) {
                 Label("Radar", systemImage: "dot.radiowaves.left.and.right").fontWeight(.semibold)
                 if let post = source?.post {
-                    Text("@\(post.author)").lineLimit(1).foregroundStyle(.secondary)
+                    Text("@\(post.author)").lineLimit(1).foregroundStyle(Color.duskMuted)
                     if let n = post.photos, n > 0 {
-                        Label("\(n)", systemImage: "photo").foregroundStyle(.secondary)
+                        Label("\(n)", systemImage: "photo").foregroundStyle(Color.duskMuted)
                     }
                 }
                 Spacer(minLength: 0)
@@ -296,8 +295,8 @@ private struct RadarCard: View {
                         Label("原帖", systemImage: "arrow.up.right").frame(minHeight: 40)
                     }
                 }
-            }.font(.subheadline).foregroundStyle(Color.lagoon)
-            Text(source?.post.text ?? item.text ?? "Radar 线索").lineSpacing(3)
+            }.font(.subheadline).foregroundStyle(Color.duskInk)
+            Text(source?.post.text ?? item.text ?? "Radar 线索").foregroundStyle(Color.duskText).lineSpacing(3)
                 .lineLimit(expanded ? nil : 3).textSelection(.enabled)
             if expanded {
                 if let reason = source?.match, !reason.isEmpty {
@@ -316,7 +315,7 @@ private struct RadarCard: View {
                     .font(.footnote.weight(.medium)).frame(minHeight: 36)
             }
         }.padding(.horizontal, 15).padding(.vertical, 5)
-            .background(Color.lagoon.opacity(0.065), in: RoundedRectangle(cornerRadius: 18))
+            .background(Color.duskRadar.opacity(0.55), in: RoundedRectangle(cornerRadius: 18))
     }
 }
 
@@ -330,7 +329,7 @@ private struct CopyReply: View {
         } label: {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
                 .font(.subheadline).frame(width: 36, height: 32).contentShape(Rectangle())
-        }.foregroundStyle(copied ? Color.lagoon : Color.secondary)
+        }.foregroundStyle(copied ? Color.duskInk : Color.secondary)
             .accessibilityLabel(copied ? "已复制" : "复制回答")
             .task(id: copied) {
                 guard copied else { return }
@@ -362,6 +361,6 @@ private struct ReplyText: View {
                     Text(rich(block.replacingOccurrences(of: #"(?m)^[-*] "#, with: "•  ", options: .regularExpression)))
                 }
             }
-        }.lineSpacing(4).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+        }.foregroundStyle(Color.duskText).lineSpacing(4).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
     }
 }

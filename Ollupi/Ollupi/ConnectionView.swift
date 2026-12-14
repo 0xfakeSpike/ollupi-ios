@@ -17,13 +17,12 @@ struct ConnectionView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    HStack(spacing: 14) {
-                        OllupiMark(size: 54)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Ollupi").font(.largeTitle.bold())
-                            Text("连接服务器，继续你的对话").font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }.padding(.vertical, 12)
+                    VStack(spacing: 6) {
+                        OllupiMark(size: 78)
+                        OllupiWordmark(width: 120)
+                        Text("连接服务器，继续你的对话")
+                            .font(.subheadline).foregroundStyle(Color.duskMuted)
+                    }.frame(maxWidth: .infinity).padding(.top, 12).padding(.bottom, 4)
                     VStack(alignment: .leading, spacing: 14) {
                         field("服务器地址", icon: "globe") {
                             TextField("wss://gateway.example.com", text: $form.address)
@@ -44,7 +43,7 @@ struct ConnectionView: View {
                                 .focused($focused, equals: .token)
                                 .submitLabel(access ? .next : .done).onSubmit { focused = access ? .id : nil }
                         }
-                    }.panel().disabled(busy)
+                    }.foregroundStyle(Color.duskText).panel().disabled(busy)
                     VStack(alignment: .leading, spacing: 16) {
                         Toggle(isOn: $access) {
                             VStack(alignment: .leading, spacing: 4) {
@@ -64,7 +63,7 @@ struct ConnectionView: View {
                                     .focused($focused, equals: .secret).submitLabel(.done)
                             }
                         }
-                    }.panel().disabled(busy)
+                    }.foregroundStyle(Color.duskText).panel().disabled(busy)
                     if let message = validation.isEmpty ? controller.lastError : validation {
                         Label(message, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.red)
                     }
@@ -74,12 +73,12 @@ struct ConnectionView: View {
                             if busy { Task { await controller.disconnect() } } else { connect() }
                         } label: {
                             HStack {
-                                if busy { ProgressView().tint(.white) }
+                                if busy { ProgressView().tint(.duskOnInk) }
                                 Text(busy ? "正在连接 · 点击取消" : "连接服务器")
                                 if !busy { Image(systemName: "arrow.right") }
-                            }.font(.headline).frame(maxWidth: .infinity).padding(.vertical, 8)
+                            }.font(.headline).foregroundStyle(Color.duskOnInk).frame(maxWidth: .infinity).padding(.vertical, 8)
                         }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .buttonStyle(.borderedProminent).tint(.duskInk).controlSize(.large)
                         .disabled(!busy && (form.address.isEmpty || form.token.isEmpty))
                         Label("连接成功后，凭据将保存在本机钥匙串", systemImage: "lock.shield")
                             .font(.caption).foregroundStyle(.secondary)
@@ -90,7 +89,7 @@ struct ConnectionView: View {
                     }
                 }.padding(22).frame(maxWidth: 530).frame(maxWidth: .infinity)
             }
-            .background(Color(.systemGroupedBackground))
+            .background { DuskGround() }
             .scrollDismissesKeyboard(.interactively)
             .textInputAutocapitalization(.never).autocorrectionDisabled()
             .toolbar {
@@ -115,7 +114,7 @@ struct ConnectionView: View {
 
     private func field<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Label(title, systemImage: icon).font(.subheadline.weight(.semibold)).foregroundStyle(Color.lagoon)
+            Label(title, systemImage: icon).font(.subheadline.weight(.semibold)).foregroundStyle(Color.duskInk)
             content().accessibilityLabel(title).frame(minHeight: 30)
         }
     }
@@ -139,6 +138,8 @@ struct ConnectionView: View {
 
 private extension View {
     func panel() -> some View {
-        padding(18).background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+        padding(18).background(Color.duskCanvas, in: RoundedRectangle(cornerRadius: 22))
+            .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.duskText.opacity(0.07)))
+            .shadow(color: .black.opacity(0.045), radius: 12, y: 5)
     }
 }

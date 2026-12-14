@@ -22,6 +22,7 @@ struct UserInputSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
             }
+            .background(Color.duskCanvas.ignoresSafeArea())
             .navigationTitle(
                 request.questions.count > 1
                     ? "待回答的问题"

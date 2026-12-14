@@ -39,7 +39,7 @@ struct ThreadDetailView: View {
                     SyncHint("正在加载对话内容…").padding(.horizontal, 20).frame(maxHeight: .infinity)
                 } else if detail.error == nil {
                     ContentUnavailableView {
-                        OllupiMark(size: 52)
+                        Image(decorative: "Horizon").resizable().scaledToFit().frame(maxWidth: 310)
                         Text("想完成什么任务？").font(.title2.bold())
                     } description: {
                         Text("描述目标和要求，Ollupi 会在这里回复。")
@@ -77,6 +77,7 @@ struct ThreadDetailView: View {
                 Task { await controller.send(text: text, threadId: threadID, in: detail) }
             }
         }
+        .background(Color.duskCanvas.ignoresSafeArea())
         .onAppear {
             detail.visible = true
             if detail.needsRefresh { Task { await controller.reloadDetail(detail) } }
@@ -200,6 +201,7 @@ struct Composer: View {
     let sending: Bool
     let ready: Bool
     let onSend: () -> Void
+    private var canSend: Bool { ready && !sending && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 6) {
@@ -208,15 +210,21 @@ struct Composer: View {
             Button(action: onSend) {
                 Group {
                     if sending { ProgressView() }
-                    else { Image(systemName: "arrow.up.circle.fill").font(.system(size: 34)) }
+                    else {
+                        Image(systemName: "arrow.up").font(.body.weight(.semibold))
+                            .foregroundStyle(Color.duskOnInk)
+                            .frame(width: 36, height: 36)
+                            .background(Color.duskInk, in: Circle())
+                            .opacity(canSend ? 1 : 0.4)
+                    }
                 }.frame(width: 44, height: 44)
             }
             .accessibilityLabel("发送消息")
-            .disabled(!ready || sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(!canSend)
         }
         .padding(5)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 27))
-        .overlay(RoundedRectangle(cornerRadius: 27).stroke(.primary.opacity(0.08)))
+        .background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 27))
+        .overlay(RoundedRectangle(cornerRadius: 27).stroke(Color.duskText.opacity(0.06)))
         .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 8)
     }
 }
