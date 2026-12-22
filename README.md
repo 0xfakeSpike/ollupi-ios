@@ -26,7 +26,7 @@ Ollupi/
     ThreadDetailStore.swift   thread items/turns with delta merging
     ThreadListView.swift      workspace picker, thread list, new thread
     ThreadDetailView.swift    chat history, composer, stop button
-    ItemRowView.swift         per-ItemKind rendering (messages, tools, …)
+    ItemRowView.swift         messages, Radar cards and request notices
     ApprovalSheet.swift       tool approval decisions
     UserInputSheet.swift      question answering (options or free text)
   verify-ios.sh          Typechecks app + protocol for iOS (see below)
@@ -57,10 +57,11 @@ at once. Existing conversations remain searchable in Desktop.
 
 ## Reading conversations on iPhone
 
-Version 1.0.3 (build 4) uses the Ollupi v0.35.46 gateway contract.
-Tap the activity summary to inspect tool calls, reasoning and context updates.
-Failure counts stay visible when the summary is collapsed. The latest reply,
-agent reports, errors and outstanding questions or approvals remain separate.
+The chat shows your messages, streaming replies, agent reports, notices and
+errors. Reasoning, tool logs, intermediate tool narration and context updates
+stay out of the conversation. The status and stop button sit above the composer.
+Pending approvals, questions and device requests remain visible. Open an
+approval to review the requested action and its arguments before deciding.
 Use the copy icon on a reply to copy its original text, including Markdown.
 
 Radar handoffs show the source account, post excerpt and photo count when
@@ -102,9 +103,9 @@ Update Contract.protocolSHA256 with the digest printed by the generator.
 
 ## Simulator release
 
-The [1.0.2 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.2)
+The [1.0.5 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.5)
 includes a build for the arm64 iOS Simulator on Apple Silicon. Use Xcode
-with an iOS 27 simulator and an [Ollupi v0.35.44 gateway](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.44).
+with an iOS 27 simulator and an [Ollupi v0.35.46 gateway](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.46).
 Unzip the archive, boot the simulator, and run the following in the extracted directory.
 
 ```sh

@@ -25,8 +25,13 @@ struct ThreadDetailView: View {
     }
 
     var body: some View {
+        let approval = controller.approvals(forThreadId: threadID).first
+        let input = controller.pendingInputs(forThreadId: threadID).first
+        let pinned = Set([approval?.itemId, input?.itemId].compactMap { $0 })
+        let messages = ConversationEntry.visibleItems(detail.items, pinnedRequestIDs: pinned)
+        let empty = messages.isEmpty && !detail.hasMore && detail.activeTurn == nil && pinned.isEmpty
         VStack(spacing: 0) {
-            if detail.isLoading && !detail.items.isEmpty {
+            if detail.isLoading && !empty {
                 SyncHint(detail.showingCache ? "已显示缓存，正在同步最新消息…" : "正在更新对话…")
                     .padding(.horizontal, 20)
             }
@@ -34,7 +39,7 @@ struct ThreadDetailView: View {
                 Text(error).foregroundStyle(.red)
                 Button("重试") { Task { await controller.reloadDetail(detail) } }
             }
-            if detail.items.isEmpty {
+            if empty {
                 if detail.isLoading {
                     SyncHint("正在加载对话内容…").padding(.horizontal, 20).frame(maxHeight: .infinity)
                 } else if detail.error == nil {
@@ -45,13 +50,12 @@ struct ThreadDetailView: View {
                         Text("描述目标和要求，Ollupi 会在这里回复。")
                     }
                 } else { Spacer() }
-            } else { timeline }
-            if let approval = controller.approvals(forThreadId: threadID).first {
-                Button { activeApproval = approval } label: {
-                    Label("查看审批请求 · " + approval.tool, systemImage: "hand.raised")
-                }.buttonStyle(.bordered).tint(.orange)
+            } else { timeline(messages) }
+            if let approval {
+                Button("查看审批请求", systemImage: "hand.raised") { activeApproval = approval }
+                    .buttonStyle(.bordered).tint(.orange)
             }
-            if let input = controller.pendingInputs(forThreadId: threadID).first {
+            if let input {
                 Button("回答问题", systemImage: "questionmark.bubble") { activeInput = input }
                     .buttonStyle(.bordered)
             }
@@ -59,14 +63,18 @@ struct ThreadDetailView: View {
                 if detail.thread != nil { modelMenu }
                 Spacer(minLength: 0)
                 if let active = detail.activeTurn, !detail.showingCache {
-                HStack {
-                    ProgressView().controlSize(.small)
-                    Text(active.status == .queued ? "排队中" : "运行中").foregroundStyle(.secondary).lineLimit(1).accessibilityLabel("当前模型 \(active.model.name)")
-                    Button("停止", systemImage: "stop.circle.fill") { Task { await controller.interrupt(in: detail) } }
-                        .labelStyle(.iconOnly).font(.title2).tint(.red)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .disabled(!controller.isConnected)
-                }.font(.subheadline).layoutPriority(1)
+                    HStack {
+                        if pinned.isEmpty {
+                            ProgressView().controlSize(.small)
+                            Text(active.status == .queued ? "排队中" : "处理中")
+                                .foregroundStyle(.secondary).lineLimit(1)
+                                .accessibilityValue("当前模型 \(active.model.name)")
+                        }
+                        Button("停止", systemImage: "stop.circle.fill") { Task { await controller.interrupt(in: detail) } }
+                            .labelStyle(.iconOnly).font(.title2).tint(.red)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .disabled(!controller.isConnected)
+                    }.font(.subheadline).layoutPriority(1)
                 }
             }.padding(.leading, 20).padding(.trailing, 12)
             Composer(isAgent: isAgent, text: Binding(get: { controller.drafts[threadID] ?? "" }, set: { controller.drafts[threadID] = $0 }),
@@ -101,10 +109,10 @@ struct ThreadDetailView: View {
                 }
             )
         }
-        .onChange(of: controller.approvals(forThreadId: threadID).first?.id) { _, _ in
+        .onChange(of: approval?.id) { _, _ in
             activeApproval = nil
         }
-        .onChange(of: controller.pendingInputs(forThreadId: threadID).first?.id) { _, _ in
+        .onChange(of: input?.id) { _, _ in
             activeInput = nil
         }
     }
@@ -144,7 +152,7 @@ struct ThreadDetailView: View {
         }
     }
 
-    private var timeline: some View {
+    private func timeline(_ messages: [ItemRow]) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
@@ -155,7 +163,9 @@ struct ThreadDetailView: View {
                             Task { await controller.loadOlderItems(in: detail); loadingOlder = false }
                         }.font(.subheadline).frame(maxWidth: .infinity).disabled(loadingOlder || detail.isLoading)
                     }
-                    ConversationRows(items: detail.items, isAgent: isAgent, isRadar: isRadar)
+                    ForEach(messages) { item in
+                        ItemRowView(item: item, isAgent: isAgent, isRadar: isRadar)
+                    }
                     Color.clear.frame(height: 1).id("timeline-bottom")
                 }.padding(.horizontal, 18).padding(.top, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -170,10 +180,10 @@ struct ThreadDetailView: View {
             } action: { _, nearBottom in
                 if reading || nearBottom { following = nearBottom }
             }
-            .onChange(of: detail.items.last?.id) { _, _ in
+            .onChange(of: messages.last?.id) { _, _ in
                 if following && !reading { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
             }
-            .onChange(of: detail.items.last?.type == .agentMessage ? detail.items.last?.text?.utf8.count : nil) { _, _ in
+            .onChange(of: messages.last?.type == .agentMessage ? messages.last?.text?.utf8.count : nil) { _, _ in
                 if following && !reading { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
             }
             .overlay(alignment: .bottomTrailing) {

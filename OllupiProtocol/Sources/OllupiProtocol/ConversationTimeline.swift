@@ -13,38 +13,72 @@ public enum ConversationEntry: Identifiable, Sendable {
         }
     }
 
-    public static func timeline(_ items: [ItemRow]) -> [ConversationEntry] {
-        // Only tuck away interim narration when a later answer actually exists.
-        // Start a fresh segment at a new user message, including mid-turn steering.
+    /// The phone shows the conversation without expandable activity rows.
+    /// Requests pinned above the composer already have an action there.
+    public static func visibleItems(_ items: [ItemRow], pinnedRequestIDs: Set<String> = []) -> [ItemRow] {
+        let interim = interimMessages(in: items)
+        return items.filter { isMessage($0, interim: interim) && !pinnedRequestIDs.contains($0.id) }
+    }
+
+    private static func isMessage(_ item: ItemRow, interim: Set<String>) -> Bool {
+        switch item.type {
+        case .reasoning, .contextCompaction, .memoryContext:
+            return false
+        case .toolCall:
+            guard item.status == .pending || item.status == .inProgress else { return false }
+            if let approval = item.approval, approval.decision == nil { return true }
+            return item.input?.answered == false || item.client != nil
+        case .agentMessage:
+            return !interim.contains(item.id)
+        case .userMessage, .agentReport, .notice, .error:
+            return true
+        }
+    }
+
+    private static func interimMessages(in items: [ItemRow]) -> Set<String> {
+        // Text accompanying a tool call describes work, even before the answer arrives.
+        // For older rows without response IDs, require a later answer after the work.
         var interim = Set<String>()
-        var answerTurn: String?
-        var hasWork = false
+        var turn: String?
+        var toolResponses = Set<String>()
+        var hasAnswer = false
+        var workBeforeAnswer = false
         for item in items.reversed() {
-            if item.turnId != answerTurn { answerTurn = nil; hasWork = false }
+            if item.turnId != turn || item.type == .userMessage {
+                turn = item.turnId
+                toolResponses.removeAll(keepingCapacity: true)
+                hasAnswer = false
+                workBeforeAnswer = false
+            }
             switch item.type {
             case .agentMessage where !(item.text ?? "").isEmpty:
-                if hasWork && answerTurn == item.turnId && item.status == .completed {
+                let callsTool = item.responseId.map { !$0.isEmpty && toolResponses.contains($0) } ?? false
+                if callsTool || (workBeforeAnswer && item.status == .completed) {
                     interim.insert(item.id)
+                } else {
+                    hasAnswer = true
                 }
-                answerTurn = item.turnId
-            case .toolCall, .reasoning:
-                hasWork = true
+                workBeforeAnswer = false
+            case .toolCall:
+                if let response = item.responseId { toolResponses.insert(response) }
+                workBeforeAnswer = hasAnswer
+            case .reasoning:
+                workBeforeAnswer = hasAnswer
             case .contextCompaction, .memoryContext: break
-            default: answerTurn = nil; hasWork = false
+            default:
+                hasAnswer = false
+                workBeforeAnswer = false
             }
         }
+        return interim
+    }
+
+    public static func timeline(_ items: [ItemRow]) -> [ConversationEntry] {
+        let interim = interimMessages(in: items)
         var result: [ConversationEntry] = []
         var start: Int?
         for (index, item) in items.enumerated() {
-            let fold: Bool
-            switch item.type {
-            case .toolCall, .reasoning, .contextCompaction, .memoryContext: fold = true
-            case .agentMessage: fold = interim.contains(item.id)
-            default: fold = false
-            }
-            let pending = item.status == .pending || item.status == .inProgress
-            let interactive = pending && (item.approval != nil || item.input != nil || item.client != nil)
-            let group = fold && !interactive
+            let group = !isMessage(item, interim: interim)
             if let first = start, !group || items[first].turnId != item.turnId {
                 result.append(.activity(items[first..<index]))
                 start = nil

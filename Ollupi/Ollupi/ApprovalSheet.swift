@@ -74,3 +74,13 @@ struct ApprovalSheet: View {
         }
     }
 }
+
+private func jsonPreview(_ value: JSONValue) -> String {
+    if case let .string(text) = value { return text }
+    let encoder = JSONEncoder.makeProtocolEncoder()
+    if let data = try? encoder.encode(value),
+       let string = String(data: data, encoding: .utf8) {
+        return string
+    }
+    return ""
+}

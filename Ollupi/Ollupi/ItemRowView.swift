@@ -24,16 +24,16 @@ struct ItemRowView: View {
                 }
             case .agentMessage, .agentReport:
                 bubble(text: item.text ?? "", isUser: false)
-            case .reasoning:
-                reasoningBlock
+            case .reasoning, .contextCompaction, .memoryContext:
+                EmptyView()
             case .toolCall:
-                toolCallBlock
-            case .contextCompaction, .memoryContext:
-                systemNotice(
-                    icon: "arrow.triangle.2.circlepath",
-                    text: item.text ?? "上下文已整理",
-                    tint: .secondary
-                )
+                if let approval = item.approval, approval.decision == nil {
+                    systemNotice(icon: "hand.raised", text: "等待审批", tint: .secondary)
+                } else if item.input?.answered == false {
+                    systemNotice(icon: "questionmark.bubble", text: "等待回答", tint: .secondary)
+                } else if let client = item.client {
+                    systemNotice(icon: "desktopcomputer", text: "等待设备响应 · \(client.deviceName)", tint: .secondary)
+                }
             case .error:
                 systemNotice(
                     icon: "exclamationmark.triangle.fill",
@@ -60,7 +60,6 @@ struct ItemRowView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 7) {
                         Text(isRadar ? "Radar" : isAgent ? "Super Agent" : "Ollupi").font(.subheadline.weight(.semibold)).foregroundStyle(Color.duskInk)
-                        if item.status == .inProgress { ProgressView().controlSize(.mini) }
                         Spacer()
                         Text(item.startedAt, style: .time).font(.caption).foregroundStyle(.secondary)
                         CopyReply(text: text)
@@ -79,62 +78,6 @@ struct ItemRowView: View {
         }
     }
 
-    private var reasoningBlock: some View {
-        DisclosureGroup {
-            Text(item.text ?? "").font(.subheadline).foregroundStyle(.secondary).textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } label: {
-            Label(item.status == .inProgress ? "正在思考" : "思考过程", systemImage: "brain")
-                .font(.subheadline).foregroundStyle(.secondary)
-        }
-    }
-
-    private var toolTitle: String {
-        let title: String
-        switch item.tool {
-        case "start_conversation": title = "分派任务"
-        case "send_message": title = "发送后续消息"
-        case "set_conversation_model": title = "设置下一轮模型"
-        case "list_models": return "查看可用模型"
-        case "read_file": return "阅读文件"
-        case "edit_file": return "编辑文件"
-        case "write_file": return "写入文件"
-        case "run_command": return "运行命令"
-        case "grep", "glob": return "检索文件"
-        case "radar_projects": return "查看工作区"
-        case "radar_decide": return "分派线索"
-        case "web_search": return "搜索网页"
-        case "browser_navigate": return "访问网页"
-        default: return item.tool ?? "工具调用"
-        }
-        let result = item.result?.output["connection"]?.stringValue
-        let args = item.arguments.flatMap { try? JSONValue.parse(Data($0.utf8)) }
-        guard let model = result ?? args?["connection"]?.stringValue else { return title }
-        return "\(title) · \(model)"
-    }
-
-    private var toolCallBlock: some View {
-        DisclosureGroup {
-            VStack(alignment: .leading, spacing: 10) {
-                if let arguments = item.arguments, !arguments.isEmpty {
-                    Text("参数").font(.caption.bold())
-                    Text(arguments)
-                }
-                if let output = item.result?.output {
-                    Text("结果").font(.caption.bold())
-                    Text(jsonPreview(output))
-                }
-                if let error = item.error { Text(error).foregroundStyle(.red) }
-            }.font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
-        } label: {
-            HStack {
-                Label(toolTitle, systemImage: "terminal").lineLimit(2)
-                Spacer()
-                statusBadge
-            }.font(.subheadline.weight(.medium))
-        }.padding(12).background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 14))
-    }
     @ViewBuilder
     private func systemNotice(icon: String, text: String, tint: Color) -> some View {
         if !text.isEmpty {
@@ -149,32 +92,6 @@ struct ItemRowView: View {
             }
         }
     }
-
-    @ViewBuilder
-    private var statusBadge: some View {
-        switch item.status {
-        case .pending:
-            Text("等待中")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        case .inProgress:
-            ProgressView()
-                .controlSize(.small)
-        case .completed:
-            Image(systemName: "checkmark.circle.fill")
-                .font(.caption2)
-                .foregroundStyle(Color.duskInk)
-        case .failed:
-            Image(systemName: "xmark.circle.fill")
-                .font(.caption2)
-                .foregroundStyle(.red)
-        case .declined:
-            Image(systemName: "minus.circle.fill")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-    }
-
 }
 
 private struct CodeBlock: View {
@@ -199,79 +116,6 @@ private struct CodeBlock: View {
                 Text(code).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding(12)
             }
         }.background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 14))
-    }
-}
-
-/// Compact preview of a JSON value for rows and sheets.
-func jsonPreview(_ value: JSONValue) -> String {
-    if case let .string(text) = value { return text }
-    let encoder = JSONEncoder.makeProtocolEncoder()
-    if let data = try? encoder.encode(value),
-       let string = String(data: data, encoding: .utf8) {
-        return string
-    }
-    return ""
-}
-
-struct ConversationRows: View {
-    let items: [ItemRow]
-    let isAgent: Bool
-    let isRadar: Bool
-
-    var body: some View {
-        ForEach(ConversationEntry.timeline(items)) { entry in
-            switch entry {
-            case .message(let item):
-                ItemRowView(item: item, isAgent: isAgent, isRadar: isRadar)
-            case .activity(let steps):
-                ActivitySummary(steps: steps, isAgent: isAgent, isRadar: isRadar)
-            }
-        }
-    }
-}
-
-private struct ActivitySummary: View {
-    let steps: ArraySlice<ItemRow>
-    let isAgent: Bool
-    let isRadar: Bool
-    @State private var expanded = false
-
-    var body: some View {
-        let failed = steps.count { $0.status == .failed }
-        let declined = steps.count { $0.status == .declined }
-        let running = steps.contains { $0.status == .pending || $0.status == .inProgress }
-        let tools = steps.count { $0.type == .toolCall }
-        VStack(alignment: .leading, spacing: 6) {
-            Button {
-                expanded.toggle()
-            } label: {
-                HStack(spacing: 8) {
-                    if running { ProgressView().controlSize(.small) }
-                    else { Image(systemName: "list.bullet.indent").foregroundStyle(Color.duskInk) }
-                    Text(running ? "执行中" : "执行过程").fontWeight(.medium)
-                    Text(tools > 0 ? "\(tools) 次调用" : "\(steps.count) 步").foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
-                    if failed > 0 { Text("\(failed) 失败").foregroundStyle(.red) }
-                    if declined > 0 { Text("\(declined) 拒绝").foregroundStyle(.orange) }
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption.bold()).foregroundStyle(.secondary)
-                }.font(.subheadline).padding(.horizontal, 13).frame(minHeight: 44)
-                    .background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 14))
-                    .contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityValue(expanded ? "已展开" : "已折叠")
-            if expanded {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(steps) { step in
-                        if step.type == .agentMessage {
-                            Text(step.text ?? "").font(.subheadline).foregroundStyle(.secondary).textSelection(.enabled)
-                        } else {
-                            ItemRowView(item: step, isAgent: isAgent, isRadar: isRadar)
-                        }
-                    }
-                }
-                .padding(.leading, 14).padding(.vertical, 6)
-                .overlay(alignment: .leading) { Capsule().fill(Color.duskInk.opacity(0.25)).frame(width: 2) }
-            }
-        }
     }
 }
 
