@@ -97,16 +97,21 @@ struct RootView: View {
                 }
                 .safeAreaInset(edge: .top) {
                     if !controller.isConnected {
-                        HStack {
+                        HStack(spacing: 12) {
                             if case .failed = controller.state {
+                                Label("离线浏览", systemImage: "wifi.slash")
+                                Spacer()
                                 Button("重新连接") { controller.retryConnection() }
-                                Text("离线缓存")
                             } else {
-                                ProgressView()
-                                Text(controller.connectionLabel)
+                                ProgressView().controlSize(.small)
+                                Text(controller.connectionLabel).lineLimit(2)
+                                Spacer()
                             }
                             Button("断开") { Task { await controller.disconnect() } }
-                        }.padding(8).frame(maxWidth: .infinity).background(.bar)
+                        }
+                        .font(.subheadline).foregroundStyle(Color.duskText)
+                        .padding(.horizontal, 20).frame(minHeight: 44)
+                        .background(Color.duskPeach.opacity(0.35))
                     }
                 }
                 .alert("Ollupi", isPresented: Binding(get: { controller.lastError != nil }, set: { if !$0 { controller.lastError = nil } })) {
@@ -147,12 +152,14 @@ extension Color {
                            blue: CGFloat(rgb & 255) / 255, alpha: 1)
         })
     }
-    static let duskCanvas = pair(0xfbf9f6, 0x1b1925)
+    static let duskCanvas = pair(0xfaf9f7, 0x191821)
+    static let duskCard = pair(0xffffff, 0x262530)
+    static let duskBubble = pair(0xece9f7, 0x38344e)
     static let duskGround = pair(0xf1ece8, 0x14121c)
-    static let duskSurface = pair(0xebe7ea, 0x282535)
+    static let duskSurface = pair(0xefeef1, 0x2c2a37)
     static let duskText = pair(0x26222f, 0xece8f4)
-    static let duskMuted = pair(0x514b5c, 0xb6b0c4)
-    static let duskInk = pair(0x3d3768, 0xd6ccf6)
+    static let duskMuted = pair(0x696477, 0xbdb7cc)
+    static let duskInk = pair(0x494078, 0xd6ccf6)
     static let duskOnInk = pair(0xf6f3fb, 0x1d1830)
     static let duskAccent = pair(0xa13c25, 0xf0947b)
     static let duskRadar = pair(0xefd5df, 0x37273b)

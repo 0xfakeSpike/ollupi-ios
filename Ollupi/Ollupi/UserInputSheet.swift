@@ -48,21 +48,15 @@ struct UserInputSheet: View {
     private func questionBlock(_ question: UserInputQuestion) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(question.question)
-                .font(.subheadline.weight(.medium))
+                .font(.headline).foregroundStyle(Color.duskText)
             if let options = question.options, !options.isEmpty {
                 ForEach(options, id: \.label) { option in
                     optionRow(question.id, option)
-                    if let description = option.description, !description.isEmpty {
-                        Text(description)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.leading, 28)
-                    }
                 }
             } else {
                 TextField(question.header, text: textBinding(for: question.id), axis: .vertical).lineLimit(1...5)
-                    .textFieldStyle(.roundedBorder)
-                    .textInputAutocapitalization(.never)
+                    .textInputAutocapitalization(.never).padding(14)
+                    .background(Color.duskCard, in: RoundedRectangle(cornerRadius: 16))
             }
         }
     }
@@ -72,15 +66,22 @@ struct UserInputSheet: View {
         return Button {
             toggle(questionId, option.label)
         } label: {
-            HStack(spacing: 8) {
+            HStack(alignment: .top, spacing: 12) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
-                Text(option.label)
-                    .foregroundStyle(.primary)
-                Spacer()
+                    .foregroundStyle(isSelected ? Color.duskInk : .duskMuted)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(option.label).foregroundStyle(Color.duskText)
+                    if let description = option.description, !description.isEmpty {
+                        Text(description).font(.footnote).foregroundStyle(Color.duskMuted)
+                    }
+                }
+                Spacer(minLength: 0)
             }
+            .multilineTextAlignment(.leading).padding(14)
+            .background(isSelected ? Color.duskBubble : .duskCard, in: RoundedRectangle(cornerRadius: 16))
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain).frame(minHeight: 44)
+        .buttonStyle(.plain).accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // swift-mark: state

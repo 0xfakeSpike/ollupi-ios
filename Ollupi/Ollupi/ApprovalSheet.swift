@@ -18,7 +18,7 @@ struct ApprovalSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Label(approval.request.tool, systemImage: "wrench.and.screwdriver")
-                        .font(.headline)
+                        .font(.headline).foregroundStyle(Color.duskInk)
                     if let reason = approval.request.reason, !reason.isEmpty {
                         Text(reason)
                             .font(.subheadline)
@@ -30,10 +30,13 @@ struct ApprovalSheet: View {
                     }
                     let arguments = jsonPreview(approval.request.arguments)
                     if !arguments.isEmpty {
-                        Text(arguments)
-                            .font(.system(.caption2, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("操作参数").font(.caption.weight(.semibold)).foregroundStyle(Color.duskMuted)
+                            Text(arguments).font(.system(.footnote, design: .monospaced))
+                                .foregroundStyle(Color.duskText).textSelection(.enabled)
+                        }
+                        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.duskCard, in: RoundedRectangle(cornerRadius: 16))
                     }
                     VStack(spacing: 8) {
                         ForEach(decisions, id: \.self) { decision in
@@ -42,11 +45,14 @@ struct ApprovalSheet: View {
                                 else { onRespond(decision) }
                             } label: {
                                 Text(decisionLabel(decision))
-                                    .frame(maxWidth: .infinity)
+                                    .font(.headline)
+                                    .foregroundStyle(decision == .accept ? Color.duskOnInk :
+                                        decision == .decline ? .duskAccent : .duskInk)
+                                    .frame(maxWidth: .infinity, minHeight: 50)
+                                    .background(decision == .accept ? Color.duskInk : .duskSurface,
+                                                in: RoundedRectangle(cornerRadius: 16))
                             }
-                            .buttonStyle(.bordered)
-                            .tint(decision == .decline ? .red : .duskInk)
-                            .controlSize(.large)
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding(.top, 6)

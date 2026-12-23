@@ -16,10 +16,10 @@ struct ItemRowView: View {
                     RadarCard(item: item)
                 } else {
                     VStack(alignment: .trailing, spacing: 6) {
-                    if item.sentByThreadId != nil {
-                        Label("Super Agent 代你发来", systemImage: "sparkles").font(.caption).foregroundStyle(Color.duskInk)
-                    }
-                    bubble(text: item.text ?? "", isUser: true)
+                        if item.sentByThreadId != nil {
+                            Label("Super Agent 代你发来", systemImage: "sparkles").font(.caption).foregroundStyle(Color.duskInk)
+                        }
+                        bubble(text: item.text ?? "", isUser: true)
                     }
                 }
             case .agentMessage, .agentReport:
@@ -52,18 +52,22 @@ struct ItemRowView: View {
     private func bubble(text: String, isUser: Bool) -> some View {
         if !text.isEmpty {
             if isUser {
-                Text(text).foregroundStyle(Color.duskText).textSelection(.enabled)
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 20))
-                    .padding(.leading, 36).frame(maxWidth: .infinity, alignment: .trailing)
+                Text(text).foregroundStyle(Color.duskText).textSelection(.enabled).lineSpacing(3)
+                    .padding(.horizontal, 16).padding(.vertical, 11)
+                    .background(Color.duskBubble, in: UnevenRoundedRectangle(
+                        topLeadingRadius: 21, bottomLeadingRadius: 21, bottomTrailingRadius: 7, topTrailingRadius: 21))
+                    .padding(.leading, 42).frame(maxWidth: .infinity, alignment: .trailing)
             } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 7) {
-                        Text(isRadar ? "Radar" : isAgent ? "Super Agent" : "Ollupi").font(.subheadline.weight(.semibold)).foregroundStyle(Color.duskInk)
-                        Spacer()
-                        Text(item.startedAt, style: .time).font(.caption).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Image(systemName: isRadar ? "dot.radiowaves.left.and.right" : "sparkles")
+                            .font(.footnote.weight(.medium)).accessibilityHidden(true)
+                        Text(isRadar ? "Radar" : isAgent ? "Super Agent" : "Ollupi")
+                            .font(.subheadline.weight(.semibold))
+                        Text(item.startedAt, style: .time).font(.caption).foregroundStyle(Color.duskMuted)
+                        Spacer(minLength: 0)
                         CopyReply(text: text)
-                    }
+                    }.foregroundStyle(Color.duskInk).padding(.trailing, -10)
                     let parts = text.components(separatedBy: String(repeating: "\u{60}", count: 3))
                     ForEach(parts.indices, id: \.self) { index in
                         if index.isMultiple(of: 2) {
@@ -113,9 +117,10 @@ private struct CodeBlock: View {
             }.font(.caption.weight(.medium)).padding(12)
             Divider()
             ScrollView(.horizontal) {
-                Text(code).font(.system(.footnote, design: .monospaced)).textSelection(.enabled).padding(12)
+                Text(code).font(.system(.footnote, design: .monospaced)).lineSpacing(3)
+                    .textSelection(.enabled).padding(14)
             }
-        }.background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 14))
+        }.background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -172,7 +177,7 @@ private struct CopyReply: View {
             copied = true
         } label: {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                .font(.subheadline).frame(width: 36, height: 32).contentShape(Rectangle())
+                .font(.subheadline).frame(width: 44, height: 44).contentShape(Rectangle())
         }.foregroundStyle(copied ? Color.duskInk : Color.secondary)
             .accessibilityLabel(copied ? "已复制" : "复制回答")
             .task(id: copied) {

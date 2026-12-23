@@ -4,142 +4,156 @@ import OllupiProtocol
 struct ThreadListView: View {
     @Environment(GatewayController.self) private var controller
     @State private var query = ""
-    @Binding var sidebar: Bool
+    @State private var searchOpen = false
+    @State private var workspacesOpen = false
     @State private var creating = false
     @FocusState private var searching: Bool
     private var list: ThreadListStore { controller.threadList }
-    private func workspace(_ id: String) -> String {
-        if controller.isHub(id) { return "Super Agent" }
-        return list.workspaces.first { $0.id == id }?.name ?? "工作区"
-    }
-    private var visible: [ThreadRow] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return list.threads.filter {
-            !controller.isHub($0.workspaceId) && $0.role != .hubMainAgent &&
-            (list.selectedWorkspaceId == nil || list.selectedWorkspaceId == $0.workspaceId) &&
-            (term.isEmpty || $0.title.localizedCaseInsensitiveContains(term)
-                || workspace($0.workspaceId).localizedCaseInsensitiveContains(term))
-        }
+
+    private enum Grouping: String, CaseIterable {
+        case waiting = "待处理", active = "进行中", today = "今天", yesterday = "昨天", earlier = "更早"
     }
 
     var body: some View {
+        let names = Dictionary(list.workspaces.map { ($0.id, $0.name) }, uniquingKeysWith: { _, last in last })
+        let hubs = Set(list.workspaces.filter { $0.kind == .hub }.map(\.id))
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rows = list.threads.filter {
+            !hubs.contains($0.workspaceId) && $0.role != .hubMainAgent &&
+            (list.selectedWorkspaceId == nil || list.selectedWorkspaceId == $0.workspaceId) &&
+            (term.isEmpty || $0.title.localizedCaseInsensitiveContains(term)
+                || names[$0.workspaceId]?.localizedCaseInsensitiveContains(term) == true)
+        }
+        let calendar = Calendar.current
+        let sections = Dictionary(grouping: rows) { thread -> Grouping in
+            switch thread.status {
+            case .waitingOnApproval, .waitingOnUserInput, .waitingOnClient: return .waiting
+            case .active: return .active
+            case .idle:
+                if calendar.isDateInToday(thread.updatedAt) { return .today }
+                if calendar.isDateInYesterday(thread.updatedAt) { return .yesterday }
+                return .earlier
+            }
+        }
         VStack(spacing: 0) {
-            conversationBar
-            conversations
+            conversationBar(list.selectedWorkspaceId.flatMap { names[$0] } ?? "全部对话")
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if let phase = list.phase, rows.isEmpty { SyncHint(phase.rawValue) }
+                    if let error = list.error {
+                        Text(error).font(.subheadline).foregroundStyle(.red)
+                        Button("重新加载") { Task { await controller.refresh() } }.frame(minHeight: 44)
+                    }
+                    ForEach(Grouping.allCases, id: \.self) { section in
+                        if let threads = sections[section] {
+                            Text(section.rawValue)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(section == .waiting ? Color.duskAccent : .duskMuted)
+                                .padding(.top, 18).padding(.bottom, 4)
+                                .accessibilityAddTraits(.isHeader)
+                            ForEach(threads) { thread in
+                                Button { Task { await controller.openThread(thread.id) } } label: {
+                                    ThreadRowView(thread: thread, workspace: names[thread.workspaceId] ?? "工作区",
+                                                  hasDraft: !(controller.drafts[thread.id] ?? "").isEmpty)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button("复制标题", systemImage: "doc.on.doc") { UIPasteboard.general.string = thread.title }
+                                }
+                                if thread.id != threads.last?.id { Divider().padding(.leading, 52) }
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: 720, alignment: .leading)
+                .padding(.horizontal, 20).padding(.bottom, 18)
+            }
+            .overlay {
+                if rows.isEmpty && list.error == nil && !list.isLoading {
+                    ContentUnavailableView {
+                        Image(decorative: term.isEmpty ? "Wolf-rest" : "Wolf-sniff")
+                            .resizable().scaledToFit().frame(width: 108, height: 108)
+                        Text(term.isEmpty ? "还没有对话" : "没有匹配的对话").font(.title3.bold())
+                    } description: {
+                        Text(term.isEmpty ? "在这里开始一个新任务。" : "换个关键词，或切换工作区。")
+                    } actions: {
+                        if term.isEmpty {
+                            Button("新建对话", systemImage: "square.and.pencil", action: create)
+                                .buttonStyle(.borderedProminent).disabled(!controller.isConnected || creating)
+                        } else {
+                            Button("清空搜索") { query = "" }
+                        }
+                    }
+                }
+            }
+            .scrollDismissesKeyboard(.immediately)
+            .refreshable { await controller.refresh() }
         }
         .background(Color.duskCanvas.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .onChange(of: list.selectedWorkspaceId) { _, _ in query = "" }
+        .sheet(isPresented: $workspacesOpen) {
+            WorkspacePicker().presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+        }
+        .simultaneousGesture(DragGesture(minimumDistance: 25).onEnded { drag in
+            if drag.startLocation.x < 32 && drag.translation.width > 70 && abs(drag.translation.height) < drag.translation.width {
+                workspacesOpen = true
+            }
+        })
+        .onChange(of: list.selectedWorkspaceId) { _, _ in query = ""; searchOpen = false }
     }
 
-    private var conversationBar: some View {
-        let name = list.selectedWorkspaceId.map(workspace) ?? "全部对话"
-        return HStack(spacing: 10) {
-            Button {
-                sidebar = true
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "sidebar.left").font(.title3)
-                    Text(name).font(.subheadline.weight(.semibold))
-                        .lineLimit(1).truncationMode(.middle).frame(maxWidth: 86, alignment: .leading)
-                        .fixedSize(horizontal: true, vertical: false)
-                }
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .accessibilityLabel("切换工作区")
-            .accessibilityValue(name)
+    private func create() {
+        guard !creating, controller.isConnected else { return }
+        searching = false
+        creating = true
+        Task { await controller.newThread(); creating = false }
+    }
 
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("搜索对话", text: $query)
-                    .textFieldStyle(.plain)
-                    .focused($searching)
-                    .submitLabel(.search)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .onSubmit { searching = false }
-                if !query.isEmpty {
-                    Button {
-                        query = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
+    private func conversationBar(_ name: String) -> some View {
+        HStack(spacing: 8) {
+            if searchOpen {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                    TextField("搜索对话或工作区", text: $query)
+                        .foregroundStyle(Color.duskText)
+                        .focused($searching).submitLabel(.search)
+                        .autocorrectionDisabled().textInputAutocapitalization(.never)
+                        .onSubmit { searching = false }
+                        .onAppear { searching = true }
+                    if !query.isEmpty {
+                        Button { query = ""; searching = true } label: {
+                            Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                        }.accessibilityLabel("清空搜索")
                     }
-                    .accessibilityLabel("清空搜索")
                 }
-            }
-            .font(.subheadline)
-            .foregroundStyle(Color.duskText)
-            .padding(.leading, 12)
-            .padding(.trailing, query.isEmpty ? 12 : 0)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Color.duskSurface, in: Capsule())
-            .contentShape(Capsule())
-            .onTapGesture { searching = true }
-
-            Button {
-                searching = false
-                creating = true
-                Task { await controller.newThread(); creating = false }
-            } label: {
-                Group {
-                    if creating { ProgressView() } else { Image(systemName: "square.and.pencil").font(.title2) }
-                }
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-            }
-            .accessibilityLabel("新建对话")
-            .disabled(!controller.isConnected || creating)
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Color.duskInk)
-        .padding(.leading, 16)
-        .padding(.trailing, 8)
-        .padding(.vertical, 6)
-    }
-
-    private var conversations: some View {
-        let rows = visible
-        return List {
-            if let phase = list.phase, rows.isEmpty {
-                SyncHint(phase.rawValue).listRowSeparator(.hidden).listRowBackground(Color.clear)
-            }
-            if let error = list.error {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(error).font(.subheadline).foregroundStyle(.red)
-                    Button("重新加载") { Task { await controller.refresh() } }
-                }
-            }
-            ForEach(rows) { thread in
-                Button {
-                    Task { await controller.openThread(thread.id) }
-                } label: {
-                    ThreadRowView(thread: thread, workspace: workspace(thread.workspaceId),
-                                  hasDraft: !(controller.drafts[thread.id] ?? "").isEmpty)
-                }
-                .buttonStyle(.plain)
-                .listRowBackground(Color.clear)
-                .contextMenu {
-                    Button("复制标题", systemImage: "doc.on.doc") { UIPasteboard.general.string = thread.title }
-                }
-            }
-            if rows.isEmpty && list.error == nil && !list.isLoading {
-                ContentUnavailableView {
-                    Image(decorative: query.isEmpty ? "Wolf-rest" : "Wolf-sniff")
-                        .resizable().scaledToFit().frame(width: 96, height: 96)
-                    Text(query.isEmpty ? "开始新对话" : "没有匹配的对话").foregroundStyle(Color.duskText)
-                } description: {
-                    Text(query.isEmpty ? "点右上角的写作按钮，向 Ollupi 描述任务。" : "试试其他关键词或工作区。")
-                }.listRowSeparator(.hidden).listRowBackground(Color.clear)
+                .padding(.leading, 14).frame(minHeight: 44)
+                .background(Color.duskSurface, in: Capsule())
+                Button("取消") { searchOpen = false; query = "" }.frame(minWidth: 44, minHeight: 44)
+            } else {
+                Button { workspacesOpen = true } label: {
+                    HStack(spacing: 8) {
+                        Text(name).font(.title2.bold()).lineLimit(1).truncationMode(.middle)
+                            .foregroundStyle(Color.duskText)
+                        Image(systemName: "chevron.down").font(.caption.bold())
+                            .frame(width: 23, height: 23).background(Color.duskSurface, in: Circle())
+                    }.frame(minHeight: 44).contentShape(Rectangle())
+                }.accessibilityLabel("切换工作区").accessibilityValue(name)
+                Spacer(minLength: 0)
+                Button { searchOpen = true } label: {
+                    Image(systemName: "magnifyingglass").font(.title3.weight(.medium)).frame(width: 44, height: 44)
+                }.accessibilityLabel("搜索对话")
+                Button(action: create) {
+                    Group {
+                        if creating { ProgressView().tint(.duskOnInk) }
+                        else { Image(systemName: "square.and.pencil").font(.headline) }
+                    }.foregroundStyle(Color.duskOnInk).frame(width: 42, height: 42)
+                        .background(Color.duskInk, in: Circle()).frame(width: 44, height: 44)
+                }.accessibilityLabel("新建对话").disabled(!controller.isConnected || creating)
             }
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(.immediately)
-        .refreshable { await controller.refresh() }
+        .buttonStyle(.plain).foregroundStyle(Color.duskInk)
+        .frame(maxWidth: 720).padding(.horizontal, 20).padding(.vertical, 8)
     }
-
 }
 
 private struct ThreadRowView: View {
@@ -147,178 +161,151 @@ private struct ThreadRowView: View {
     let workspace: String
     let hasDraft: Bool
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(thread.title.isEmpty ? "新对话" : thread.title).foregroundStyle(Color.duskText)
-                .font(.body.weight(.medium)).lineLimit(2).lineSpacing(3)
-                .multilineTextAlignment(.leading)
-            HStack(spacing: 8) {
-                if hasDraft { Text("草稿").foregroundStyle(.orange) }
-                switch thread.status {
-                case .active: Label("进行中", systemImage: "waveform").foregroundStyle(Color.duskInk)
-                case .waitingOnApproval: Label("待审批", systemImage: "hand.raised").foregroundStyle(.orange)
-                case .waitingOnUserInput: Label("待回答", systemImage: "questionmark.bubble").foregroundStyle(Color.duskAccent)
-                case .waitingOnClient: Label("等待客户端", systemImage: "desktopcomputer").foregroundStyle(Color.duskInk)
-                case .idle: EmptyView()
-                }
-                if thread.role == .radarMainAgent || thread.title.hasPrefix("Radar · @") {
-                    Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(Color.duskInk)
-                        .accessibilityLabel("Radar")
-                }
-                Text(workspace).foregroundStyle(workspace == "Super Agent" ? Color.duskInk : Color.secondary).lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: 0)
-                Text(thread.updatedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
-                    .layoutPriority(1)
-            }.font(.footnote).foregroundStyle(.secondary)
+    private var radar: Bool { thread.role == .radarMainAgent || thread.title.hasPrefix("Radar · @") }
+
+    @ViewBuilder private var symbol: some View {
+        switch thread.status {
+        case .waitingOnApproval: Image(systemName: "hand.raised.fill")
+        case .waitingOnUserInput: Image(systemName: "questionmark.bubble.fill")
+        case .waitingOnClient: Image(systemName: "desktopcomputer")
+        case .active: Image(systemName: "waveform")
+        case .idle:
+            if radar {
+                Image(systemName: "dot.radiowaves.left.and.right")
+            } else if let initial = workspace.first {
+                Text(String(initial).uppercased()).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+            } else {
+                Image(systemName: "bubble.left")
+            }
         }
-        .padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+    }
+
+    var body: some View {
+        let waiting = thread.status != .active && thread.status != .idle
+        let fill: Color = waiting ? .duskPeach : thread.status == .active ? .duskLilac : radar ? .duskRadar : .duskBubble
+        HStack(alignment: .top, spacing: 12) {
+            symbol.font(.body.weight(.medium))
+                .foregroundStyle(waiting ? Color.duskAccent : .duskInk)
+                .frame(width: 40, height: 40)
+                .background(fill.opacity(thread.status == .idle ? 1 : 0.5), in: RoundedRectangle(cornerRadius: 14))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(thread.title.isEmpty ? "新对话" : thread.title)
+                    .foregroundStyle(Color.duskText).font(.body.weight(.medium))
+                    .lineLimit(2).lineSpacing(2).multilineTextAlignment(.leading)
+                HStack(spacing: 7) {
+                    if hasDraft { Text("草稿").foregroundStyle(Color.duskAccent) }
+                    switch thread.status {
+                    case .waitingOnApproval: Text("待审批").foregroundStyle(Color.duskAccent)
+                    case .waitingOnUserInput: Text("待回答").foregroundStyle(Color.duskAccent)
+                    case .waitingOnClient: Text("等待设备").foregroundStyle(Color.duskAccent)
+                    case .active, .idle: EmptyView()
+                    }
+                    Text(workspace).truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    Text(thread.updatedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                        .monospacedDigit().layoutPriority(1)
+                }.font(.footnote).foregroundStyle(Color.duskMuted).lineLimit(1)
+            }
+        }
+        .padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
     }
 }
-
 
 struct ConversationTab: View {
     @Environment(GatewayController.self) private var controller
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var sidebar = false
-
-    private func title(for id: String) -> String {
-        if let thread = controller.threadDetail.thread, thread.id == id, !thread.title.isEmpty {
-            return thread.title
-        }
-        return controller.threadList.threads.first { $0.id == id && !$0.title.isEmpty }?.title ?? "新对话"
-    }
-
     var body: some View {
         @Bindable var controller = controller
-        ZStack(alignment: .leading) {
-            NavigationStack(path: $controller.path) {
-                ThreadListView(sidebar: $sidebar)
-                    .navigationDestination(for: String.self) { id in
-                        ThreadDetailView(threadID: id, detail: controller.threadDetail)
-                            .toolbar(.visible, for: .navigationBar)
-                            .navigationTitle(title(for: id))
-                            .navigationBarTitleDisplayMode(.inline)
-                    }
-            }
-            .onChange(of: controller.path) { _, path in
-                if path.isEmpty { controller.threadDetail.reset() }
-            }
-            .accessibilityHidden(sidebar)
-            .simultaneousGesture(DragGesture(minimumDistance: 25).onEnded { drag in
-                if controller.path.isEmpty && drag.startLocation.x < 32 && drag.translation.width > 70
-                    && abs(drag.translation.height) < drag.translation.width {
-                    sidebar = true
+        NavigationStack(path: $controller.path) {
+            ThreadListView()
+                .navigationDestination(for: String.self) { id in
+                    let current = controller.threadDetail.thread
+                    let title = (current?.id == id ? current?.title : controller.threadList.threads.first { $0.id == id }?.title) ?? ""
+                    ThreadDetailView(threadID: id, detail: controller.threadDetail)
+                        .toolbar(.visible, for: .navigationBar)
+                        .toolbar(.hidden, for: .tabBar)
+                        .navigationTitle(title.isEmpty ? "新对话" : title)
+                        .navigationBarTitleDisplayMode(.inline)
                 }
-            })
-            if sidebar {
-                Color.black.opacity(0.27).ignoresSafeArea()
-                    .onTapGesture { sidebar = false }
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-                GeometryReader { geometry in
-                    WorkspaceDrawer(sidebar: $sidebar)
-                        .frame(width: min(geometry.size.width * 0.85, 370))
-                        .frame(maxHeight: .infinity)
-                        .background { DuskGround() }
-                        .simultaneousGesture(DragGesture(minimumDistance: 25).onEnded { drag in
-                            if drag.translation.width < -60 && abs(drag.translation.height) < -drag.translation.width {
-                                sidebar = false
-                            }
-                        })
-                }.allowsHitTesting(true).transition(.move(edge: .leading))
-            }
         }
-        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: sidebar)
-        .onChange(of: sidebar) { _, open in
-            if open { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+        .onChange(of: controller.path) { _, path in
+            if path.isEmpty { controller.threadDetail.reset() }
         }
-        .onDisappear { sidebar = false }
     }
 }
 
-private struct WorkspaceDrawer: View {
+private struct WorkspacePicker: View {
     @Environment(GatewayController.self) private var controller
-    @Binding var sidebar: Bool
+    @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var confirm = false
     @State private var diagnostics = false
     private var list: ThreadListStore { controller.threadList }
 
     var body: some View {
-        VStack(spacing: 8) {
-            HStack {
-                OllupiWordmark(width: 88)
-                Image(decorative: "Dragonfly").resizable().scaledToFit().frame(width: 36, height: 32)
-                Spacer()
-                Button { sidebar = false } label: {
-                    Image(systemName: "xmark").frame(width: 44, height: 44)
-                }.accessibilityLabel("关闭侧边栏")
-            }.padding(.horizontal, 18)
-            HStack {
-                Image(systemName: "magnifyingglass")
-                TextField("查找工作区", text: $query).autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-            }.padding(11).background(Color.duskCanvas, in: RoundedRectangle(cornerRadius: 13))
-                .padding(.horizontal, 16)
-            ScrollView {
-                LazyVStack(spacing: 4) {
+        let matches = list.workspaces.filter {
+            $0.kind != .hub && ($0.archivedAt == nil || $0.archivedAt == .null)
+            && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query))
+        }
+        NavigationStack {
+            List {
+                Section {
+                    workspaceButton(nil, "全部对话", icon: "square.grid.2x2")
+                    ForEach(matches) { workspace in
+                        workspaceButton(workspace.id, workspace.name,
+                                        icon: workspace.kind == .radar ? "dot.radiowaves.left.and.right" : "folder")
+                    }
                     if list.phase == .workspaces { SyncHint("正在加载工作区…") }
                     if let error = list.error, list.workspaces.isEmpty {
                         Text(error).font(.footnote).foregroundStyle(.red)
                         Button("重试") { Task { await controller.refresh() } }
+                    } else if matches.isEmpty && !query.isEmpty {
+                        Text("没有匹配的工作区").foregroundStyle(Color.duskMuted)
                     }
-                    workspaceButton(nil, "全部对话")
-                    Divider().padding(.vertical, 5)
-                    ForEach(list.workspaces.filter {
-                        $0.kind != .hub && ($0.archivedAt == nil || $0.archivedAt == .null)
-                        && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query))
-                    }) { workspace in
-                        workspaceButton(workspace.id, workspace.name)
+                }.listRowBackground(Color.duskCard)
+                Section {
+                    Button { diagnostics = true } label: {
+                        HStack {
+                            Label("网络诊断", systemImage: "waveform.path.ecg")
+                            Spacer()
+                            if let ms = controller.probeMS { Text("\(ms) ms").monospacedDigit() }
+                            Image(systemName: "chevron.right").font(.caption)
+                        }
                     }
-                }.padding(.horizontal, 12)
-            }.scrollDismissesKeyboard(.interactively)
-            Divider()
-            Button {
-                diagnostics = true
-            } label: {
-                HStack {
-                    Label("网络诊断", systemImage: "waveform.path.ecg")
-                    Spacer()
-                    if let ms = controller.probeMS { Text("\(ms) ms").monospacedDigit() }
-                    Image(systemName: "chevron.right").font(.caption)
-                }.frame(minHeight: 38).padding(.horizontal, 20)
-            }.sheet(isPresented: $diagnostics) { ConnectionDiagnostics() }
-            HStack {
-                Circle().fill(controller.isConnected ? Color.duskInk : Color.orange).frame(width: 8, height: 8)
-                Text(controller.connectionLabel).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
-                Spacer()
-                Button("断开") { confirm = true }.frame(minHeight: 44)
-            }.padding(.horizontal, 20)
+                    HStack {
+                        Text(controller.connectionLabel).font(.subheadline).foregroundStyle(Color.duskMuted)
+                        Spacer()
+                        Button("断开连接") { confirm = true }.foregroundStyle(Color.duskAccent)
+                    }
+                }.listRowBackground(Color.duskCard)
+            }
+            .scrollContentBackground(.hidden).background(Color.duskCanvas)
+            .navigationTitle("工作区").navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "查找工作区")
+            .toolbar { Button("完成") { dismiss() } }
+            .sheet(isPresented: $diagnostics) { ConnectionDiagnostics() }
+            .confirmationDialog("断开服务器连接？", isPresented: $confirm, titleVisibility: .visible) {
+                Button("断开连接", role: .destructive) { Task { await controller.disconnect() } }
+                Button("取消", role: .cancel) {}
+            } message: { Text("登录信息、草稿和已缓存的对话仍保存在本机。") }
         }
-        .confirmationDialog("断开服务器连接？", isPresented: $confirm, titleVisibility: .visible) {
-            Button("断开连接", role: .destructive) { Task { await controller.disconnect() } }
-            Button("取消", role: .cancel) {}
-        } message: { Text("登录信息、草稿和已缓存的对话仍保存在本机。") }
     }
 
-    private func workspaceButton(_ id: String?, _ title: String) -> some View {
+    private func workspaceButton(_ id: String?, _ title: String, icon: String) -> some View {
         let selected = list.selectedWorkspaceId == id
-        let radar = list.workspaces.contains { $0.id == id && $0.kind == .radar }
         return Button {
             controller.selectWorkspace(id)
-            sidebar = false
+            dismiss()
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: id == nil ? "square.grid.2x2" : radar ? "dot.radiowaves.left.and.right" : "folder").frame(width: 22)
+                Image(systemName: icon).frame(width: 22)
                 Text(title).lineLimit(2).multilineTextAlignment(.leading)
                 Spacer()
                 if selected { Image(systemName: "checkmark").font(.footnote.bold()) }
             }
             .font(.body.weight(selected ? .semibold : .regular))
-            .padding(.horizontal, 14).frame(minHeight: 50)
             .foregroundStyle(selected ? Color.duskInk : Color.duskText)
-            .background(selected ? Color.duskInk.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 14))
-            .contentShape(Rectangle())
+            .frame(minHeight: 36).contentShape(Rectangle())
         }.accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -345,25 +332,34 @@ struct AgentHome: View {
     private var welcome: some View {
         @Bindable var controller = controller
         return VStack(spacing: 0) {
-            GeometryReader { geo in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Spacer(minLength: 12)
-                        VStack(spacing: 8) {
-                            Image(decorative: "Wolf-listen").resizable().scaledToFit().frame(width: 110, height: 110)
-                            Text("今天想让我做什么？").font(.title2.bold()).foregroundStyle(Color.duskText)
-                            Text("我可以跨工作区安排任务、跟进进展。")
-                                .font(.subheadline).foregroundStyle(Color.duskMuted)
-                        }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                        VStack(spacing: 8) {
-                            suggestion("汇总各项目的最新进展", "chart.bar")
-                            suggestion("整理需要我确认的事项", "checklist")
-                            suggestion("安排接下来的工作", "calendar")
-                        }.padding(.top, 14)
-                        Spacer(minLength: 16)
-                    }.frame(minHeight: geo.size.height, alignment: .leading).padding(.horizontal, 22)
-                }.scrollDismissesKeyboard(.interactively)
-            }
+            ScrollView {
+                VStack(spacing: 28) {
+                    VStack(spacing: 10) {
+                        Image(decorative: "Horizon").resizable().scaledToFit()
+                            .overlay(alignment: .bottom) {
+                                Image(decorative: "Wolf-listen").resizable().scaledToFit()
+                                    .padding(.bottom, 5).offset(x: -32)
+                            }
+                            .frame(maxWidth: 440)
+                        Text("今天想做点什么？").font(.title.bold()).foregroundStyle(Color.duskText)
+                        Text("我可以帮你跟进各个工作区的任务。")
+                            .font(.subheadline).foregroundStyle(Color.duskMuted)
+                    }.multilineTextAlignment(.center)
+                    VStack(spacing: 0) {
+                        suggestion("汇总各项目的最新进展", "chart.bar")
+                        Divider().padding(.leading, 46)
+                        suggestion("整理需要我确认的事项", "checklist")
+                        Divider().padding(.leading, 46)
+                        suggestion("安排接下来的工作", "calendar")
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 4)
+                    .background(Color.duskCard, in: RoundedRectangle(cornerRadius: 22))
+                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.duskInk.opacity(0.06)))
+                }
+                .frame(maxWidth: 500).padding(.horizontal, 22).padding(.vertical, 24)
+                .frame(maxWidth: .infinity)
+            }.defaultScrollAnchor(.center, for: .alignment)
+                .scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
             if let phase = controller.threadList.phase, phase == .workspaces {
                 SyncHint(phase.rawValue).padding(.horizontal, 22)
             } else if let error = controller.threadList.error {
@@ -375,10 +371,13 @@ struct AgentHome: View {
             if let error = controller.agentError {
                 Text(error).font(.footnote).foregroundStyle(.red).padding(.horizontal)
             }
-            Composer(isAgent: true, text: $controller.agentDraft, sending: controller.startingAgent, ready: controller.isConnected) {
+            Composer(isAgent: true, focus: $focused, text: $controller.agentDraft, sending: controller.startingAgent, ready: controller.isConnected) {
                 Task { _ = await controller.sendToAgent() }
-            }.focused($focused).disabled(controller.startingAgent)
-        }.background(Color.duskCanvas.ignoresSafeArea())
+            }.disabled(controller.startingAgent)
+        }.background {
+            Color.duskCanvas.ignoresSafeArea()
+            DuskGround().opacity(0.46)
+        }
     }
 
     private func suggestion(_ title: String, _ icon: String) -> some View {
@@ -387,12 +386,13 @@ struct AgentHome: View {
             focused = true
         } label: {
             HStack(spacing: 13) {
-                Image(systemName: icon).frame(width: 22)
-                Text(title).foregroundStyle(.primary).font(.subheadline.weight(.medium))
+                Image(systemName: icon).frame(width: 32, height: 32)
+                    .background(Color.duskBubble, in: Circle())
+                Text(title).foregroundStyle(Color.duskText).font(.subheadline.weight(.medium))
+                    .multilineTextAlignment(.leading)
                 Spacer()
-                Image(systemName: "arrow.up.left").font(.caption)
-            }.padding(.horizontal, 16).frame(minHeight: 52)
-                .background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 16))
+                Image(systemName: "arrow.up.left").font(.caption.weight(.medium)).foregroundStyle(Color.duskMuted)
+            }.frame(minHeight: 58).contentShape(Rectangle())
         }.disabled(controller.startingAgent || !controller.agentDraft.isEmpty)
     }
 }

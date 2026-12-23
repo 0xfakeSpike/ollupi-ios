@@ -3,27 +3,41 @@ import OllupiProtocol
 
 struct ConnectionView: View {
     @Environment(GatewayController.self) private var controller
-    @State private var form = ConnectionSettings.load()
-    @State private var savedAddress = ConnectionSettings.load().address
+    @State private var form: ConnectionSettings
+    @State private var savedAddress: String
     @State private var validation = ""
 
-    @State private var access = !ConnectionSettings.load().clientID.isEmpty
+    @State private var access: Bool
     @State private var confirmForget = false
     @FocusState private var focused: Field?
     private enum Field { case address, token, id, secret }
     private var busy: Bool { controller.state == .connecting }
 
+    init() {
+        let saved = ConnectionSettings.load()
+        _form = State(initialValue: saved)
+        _savedAddress = State(initialValue: saved.address)
+        _access = State(initialValue: !saved.clientID.isEmpty)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    HStack(spacing: 10) {
-                        OllupiMark(size: 52)
-                        OllupiWordmark(width: 108)
+                VStack(spacing: 20) {
+                    VStack(spacing: 12) {
+                        HStack(spacing: 6) {
+                            OllupiMark(size: 58)
+                            OllupiWordmark(width: 122)
+                        }
+                        Text("连接你的服务器，继续桌面端的对话")
+                            .font(.subheadline).foregroundStyle(Color.duskMuted)
+                            .multilineTextAlignment(.center)
                     }
-                    VStack(alignment: .leading, spacing: 10) {
-                        field("服务器地址", icon: "globe") {
-                            TextField("wss://gateway.example.com", text: $form.address)
+                    .padding(.bottom, 6)
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        field(.address, "服务器地址", icon: "globe") {
+                            TextField("gateway.example.com", text: $form.address)
                                 .keyboardType(.URL).focused($focused, equals: .address)
                                 .submitLabel(.next).onSubmit { focused = .token }
                                 .onChange(of: form.address) { _, new in
@@ -35,34 +49,46 @@ struct ConnectionView: View {
                                     }
                                 }
                         }
-                        Divider()
-                        field("用户 Token", icon: "key") {
+                        Divider().padding(.leading, 36)
+                        field(.token, "用户令牌", icon: "key") {
                             SecureField("输入桌面端使用的 Token", text: $form.token)
                                 .focused($focused, equals: .token)
                                 .submitLabel(access ? .next : .done).onSubmit { focused = access ? .id : nil }
                         }
-                    }.foregroundStyle(Color.duskText).panel().disabled(busy)
-                    VStack(alignment: .leading, spacing: 10) {
-                        Toggle("Cloudflare Access", isOn: $access)
-                            .font(.headline)
-                            .accessibilityHint("仅在服务器启用 Access 时打开")
+                        Divider().padding(.leading, 36)
+                        Toggle(isOn: $access) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "shield")
+                                    .foregroundStyle(Color.duskMuted).frame(width: 24)
+                                Text("Cloudflare Access").font(.subheadline.weight(.medium))
+                            }
+                        }
+                        .tint(.duskInk)
+                        .padding(.vertical, 13)
+                        .accessibilityHint("仅在服务器启用 Access 时打开")
                         if access {
-                            Divider()
-                            field("Access Client ID", icon: "person.text.rectangle") {
+                            Divider().padding(.leading, 36)
+                            field(.id, "Client ID", icon: "person.text.rectangle") {
                                 TextField("输入 Client ID", text: $form.clientID)
                                     .focused($focused, equals: .id).submitLabel(.next).onSubmit { focused = .secret }
                             }
-                            Divider()
-                            field("Access Client Secret", icon: "lock") {
+                            Divider().padding(.leading, 36)
+                            field(.secret, "Client Secret", icon: "lock") {
                                 SecureField("输入 Client Secret", text: $form.secret)
                                     .focused($focused, equals: .secret).submitLabel(.done)
                             }
                         }
-                    }.foregroundStyle(Color.duskText).panel().disabled(busy)
+                    }
+                    .padding(.horizontal, 16)
+                    .foregroundStyle(Color.duskText)
+                    .background(Color.duskCard, in: RoundedRectangle(cornerRadius: 24))
+                    .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.duskInk.opacity(0.08)))
+                    .disabled(busy)
+
                     if let message = validation.isEmpty ? controller.lastError : validation {
                         Label(message, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.red)
                     }
-                    VStack(spacing: 8) {
+                    VStack(spacing: 12) {
                         Button {
                             focused = nil
                             if busy { Task { await controller.disconnect() } } else { connect() }
@@ -73,10 +99,11 @@ struct ConnectionView: View {
                                 if !busy { Image(systemName: "arrow.right") }
                             }.font(.headline).foregroundStyle(Color.duskOnInk).frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent).tint(.duskInk).controlSize(.large)
+                        .buttonStyle(.borderedProminent).tint(.duskInk)
+                        .buttonBorderShape(.capsule).controlSize(.large)
                         .disabled(!busy && (form.address.isEmpty || form.token.isEmpty))
-                        Label("连接成功后，凭据将保存在本机钥匙串", systemImage: "lock.shield")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Label("连接后，凭据会存入本机钥匙串", systemImage: "lock")
+                            .font(.caption).foregroundStyle(Color.duskMuted)
                         if !savedAddress.isEmpty {
                             Button("忘记此服务器") { confirmForget = true }
                                 .font(.subheadline).frame(minHeight: 44).disabled(busy)
@@ -84,7 +111,7 @@ struct ConnectionView: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.vertical, 12)
+                .padding(.vertical, 20)
                 .frame(maxWidth: 500)
                 .frame(maxWidth: .infinity)
             }
@@ -114,11 +141,22 @@ struct ConnectionView: View {
         }
     }
 
-    private func field<Content: View>(_ title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label(title, systemImage: icon).font(.footnote.weight(.semibold)).foregroundStyle(Color.duskInk)
-            content().accessibilityLabel(title).frame(minHeight: 32)
+    private func field<Content: View>(_ field: Field, _ title: String, icon: String,
+                                      @ViewBuilder content: () -> Content) -> some View {
+        let tint = focused == field ? Color.duskInk : Color.duskMuted
+        return HStack(spacing: 12) {
+            Image(systemName: icon)
+                .foregroundStyle(tint).frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.caption.weight(.semibold)).foregroundStyle(tint)
+                    .accessibilityHidden(true)
+                content().accessibilityLabel(title).frame(minHeight: 24)
+            }
         }
+        .padding(.vertical, 13)
+        .contentShape(Rectangle())
+        .onTapGesture { focused = field }
     }
 
     private func connect() {
@@ -135,14 +173,5 @@ struct ConnectionView: View {
             return
         }
         controller.connect(url: url, settings: settings)
-    }
-}
-
-private extension View {
-    func panel() -> some View {
-        padding(.horizontal, 16).padding(.vertical, 12)
-            .background(Color.duskCanvas, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.duskText.opacity(0.07)))
-            .shadow(color: .black.opacity(0.045), radius: 12, y: 5)
     }
 }

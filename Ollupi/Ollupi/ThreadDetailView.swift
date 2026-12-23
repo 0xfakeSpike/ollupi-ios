@@ -9,6 +9,8 @@ struct ThreadDetailView: View {
     @State private var activeApproval: PendingApproval?
     @State private var activeInput: PendingUserInput?
 
+    @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var following = true
     @State private var reading = false
     @State private var loadingOlder = false
@@ -31,15 +33,29 @@ struct ThreadDetailView: View {
         let messages = ConversationEntry.visibleItems(detail.items, pinnedRequestIDs: pinned)
         let empty = messages.isEmpty && !detail.hasMore && detail.activeTurn == nil && pinned.isEmpty
         VStack(spacing: 0) {
-            if !controller.isConnected && !messages.isEmpty {
-                Label("正在阅读本地缓存", systemImage: "internaldrive").font(.caption).foregroundStyle(.secondary)
-            } else if detail.isLoading && !empty {
-                SyncHint(detail.showingCache ? "已显示缓存，正在同步最新消息…" : "正在更新对话…")
+            if detail === controller.agentDetail {
+                HStack(spacing: 8) {
+                    OllupiMark(size: 32)
+                    Text("Super Agent").font(.headline).foregroundStyle(Color.duskText)
+                        .lineLimit(1).layoutPriority(1)
+                    Spacer(minLength: 0)
+                    modelMenu
+                }
+                .padding(.horizontal, 18).frame(minHeight: 52)
+            }
+            if detail.isLoading && !empty {
+                SyncHint(detail.showingCache ? "正在同步最新消息…" : "正在更新对话…")
                     .padding(.horizontal, 20)
             }
             if let error = detail.error {
-                Text(error).foregroundStyle(.red)
-                if controller.isConnected { Button("重试") { Task { await controller.reloadDetail(detail) } } }
+                HStack {
+                    Label(error, systemImage: "exclamationmark.circle").foregroundStyle(Color.duskAccent)
+                    Spacer()
+                    if controller.isConnected {
+                        Button("重试") { Task { await controller.reloadDetail(detail) } }
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                }.font(.subheadline).padding(.horizontal, 20).padding(.vertical, 6)
             }
             if empty {
                 if detail.isLoading {
@@ -47,39 +63,38 @@ struct ThreadDetailView: View {
                 } else if detail.error == nil {
                     ContentUnavailableView {
                         Image(decorative: "Horizon").resizable().scaledToFit().frame(maxWidth: 310)
-                        Text("想完成什么任务？").font(.title2.bold())
+                        Text("想做点什么？").font(.title2.bold())
                     } description: {
-                        Text("描述目标和要求，Ollupi 会在这里回复。")
+                        Text("写下你的想法，或直接提问。")
                     }
                 } else { Spacer() }
             } else { timeline(messages) }
-            if let approval {
-                Button("查看审批请求", systemImage: "hand.raised") { activeApproval = approval }
-                    .buttonStyle(.bordered).tint(.orange)
-            }
-            if let input {
-                Button("回答问题", systemImage: "questionmark.bubble") { activeInput = input }
-                    .buttonStyle(.bordered)
-            }
-            HStack(spacing: 10) {
-                if detail.thread != nil { modelMenu }
-                Spacer(minLength: 0)
-                if let active = detail.activeTurn, !detail.showingCache {
-                    HStack {
+            if !pinned.isEmpty || (detail.activeTurn != nil && !detail.showingCache) {
+                HStack(spacing: 8) {
+                    if let approval {
+                        requestButton("查看审批", icon: "hand.raised") { activeApproval = approval }
+                    }
+                    if let input {
+                        requestButton("回答问题", icon: "questionmark.bubble") { activeInput = input }
+                    }
+                    if let active = detail.activeTurn, !detail.showingCache {
                         if pinned.isEmpty {
                             ProgressView().controlSize(.small)
-                            Text(active.status == .queued ? "排队中" : "处理中")
-                                .foregroundStyle(.secondary).lineLimit(1)
+                            Text(active.status == .queued ? "排队中" : "正在处理…")
+                                .foregroundStyle(Color.duskMuted).lineLimit(1)
                                 .accessibilityValue("当前模型 \(active.model.name)")
                         }
-                        Button("停止", systemImage: "stop.circle.fill") { Task { await controller.interrupt(in: detail) } }
-                            .labelStyle(.iconOnly).font(.title2).tint(.red)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .disabled(!controller.isConnected)
-                    }.font(.subheadline).layoutPriority(1)
-                }
-            }.padding(.leading, 20).padding(.trailing, 12)
-            Composer(isAgent: isAgent, text: Binding(get: { controller.drafts[threadID] ?? "" }, set: { controller.drafts[threadID] = $0 }),
+                        Spacer(minLength: 0)
+                        Button {
+                            Task { await controller.interrupt(in: detail) }
+                        } label: {
+                            Label("停止", systemImage: "stop.fill")
+                                .font(.footnote.weight(.medium)).frame(minHeight: 44)
+                        }.disabled(!controller.isConnected)
+                    }
+                }.font(.subheadline).padding(.horizontal, 20).padding(.top, 4)
+            }
+            Composer(isAgent: isAgent, focus: $focused, text: Binding(get: { controller.drafts[threadID] ?? "" }, set: { controller.drafts[threadID] = $0 }),
                      sending: controller.isSending(threadID),
                      ready: controller.isConnected && !detail.isLoading && detail.thread != nil) {
                 let text = controller.drafts[threadID] ?? ""
@@ -87,7 +102,14 @@ struct ThreadDetailView: View {
                 Task { await controller.send(text: text, threadId: threadID, in: detail) }
             }
         }
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
         .background(Color.duskCanvas.ignoresSafeArea())
+        .toolbar {
+            if detail !== controller.agentDetail {
+                ToolbarItem(placement: .topBarTrailing) { modelMenu }
+            }
+        }
         .onAppear {
             detail.visible = true
             if detail.needsRefresh { Task { await controller.reloadDetail(detail) } }
@@ -117,13 +139,25 @@ struct ThreadDetailView: View {
         }
     }
 
+    private func requestButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(Color.duskAccent)
+                .background(Color.duskPeach.opacity(0.4), in: RoundedRectangle(cornerRadius: 15))
+        }
+    }
+
     @ViewBuilder
     private var modelMenu: some View {
         let inherited = detail.inheritedConnection ?? controller.models?.default
-        if let connection = detail.chosenConnection ?? inherited, !connection.isEmpty {
+        if detail.thread != nil, let connection = detail.chosenConnection ?? inherited, !connection.isEmpty {
             let choices = controller.models?.data ?? []
             let current = choices.first { $0.connection == connection }
+            let name = current?.name ?? connection
             Menu {
+                Text("下一轮模型 · \(name)")
                 if let inherited {
                     Button("沿用会话模型 · \(inherited)") { detail.chosenConnection = nil }
                     Divider()
@@ -140,12 +174,17 @@ struct ThreadDetailView: View {
                     }
                 }
             } label: {
+                let missing = current == nil && controller.models != nil
                 HStack(spacing: 5) {
-                    Image(systemName: "sparkles")
-                    Text(current?.name ?? connection).lineLimit(1)
-                    if current == nil && controller.models != nil { Text("不可用") }
-                    Image(systemName: "chevron.down")
-                }.font(.subheadline).frame(minHeight: 44).accessibilityLabel("下一轮模型 \(current?.name ?? connection)")
+                    if detail === controller.agentDetail {
+                        Text(missing ? "模型不可用" : name).lineLimit(1).truncationMode(.middle)
+                        Image(systemName: "chevron.down").font(.caption2.weight(.bold))
+                    } else {
+                        Image(systemName: missing ? "exclamationmark.triangle" : "slider.horizontal.3")
+                            .font(.body.weight(.medium))
+                    }
+                }.font(.subheadline.weight(.medium)).frame(minWidth: 44, minHeight: 44)
+                    .accessibilityLabel("切换模型").accessibilityValue(missing ? "模型不可用" : name)
             }
             .disabled(choices.isEmpty || !controller.isConnected || detail.isLoading || controller.isSending(threadID))
 
@@ -155,19 +194,20 @@ struct ThreadDetailView: View {
     private func timeline(_ messages: [ItemRow]) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
+                LazyVStack(alignment: .leading, spacing: 20) {
                     if detail.hasMore {
                         Button(loadingOlder ? "加载中…" : "加载更早的消息") {
                             loadingOlder = true
                             following = false
                             Task { await controller.loadOlderItems(in: detail); loadingOlder = false }
-                        }.font(.subheadline).frame(maxWidth: .infinity).disabled(loadingOlder || detail.isLoading)
+                        }.font(.footnote.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
+                            .disabled(loadingOlder || detail.isLoading)
                     }
                     ForEach(messages) { item in
                         ItemRowView(item: item, isAgent: isAgent, isRadar: isRadar)
                     }
                     Color.clear.frame(height: 1).id("timeline-bottom")
-                }.padding(.horizontal, 18).padding(.top, 16)
+                }.padding(.horizontal, 20).padding(.top, 18)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -180,6 +220,9 @@ struct ThreadDetailView: View {
             } action: { _, nearBottom in
                 if reading || nearBottom { following = nearBottom }
             }
+            .onChange(of: focused) { _, editing in
+                if editing && following { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
+            }
             .onChange(of: messages.last?.id) { _, _ in
                 if following && !reading { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
             }
@@ -190,7 +233,7 @@ struct ThreadDetailView: View {
                 if !following {
                     Button {
                         following = true
-                        withAnimation { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
+                        withAnimation(reduceMotion ? nil : .snappy) { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
                     } label: {
                         Image(systemName: "arrow.down").frame(width: 44, height: 44)
                             .background(.regularMaterial, in: Circle()).shadow(color: .black.opacity(0.12), radius: 5)
@@ -203,6 +246,7 @@ struct ThreadDetailView: View {
 
 struct Composer: View {
     let isAgent: Bool
+    let focus: FocusState<Bool>.Binding
     @Binding var text: String
     let sending: Bool
     let ready: Bool
@@ -210,18 +254,20 @@ struct Composer: View {
     private var canSend: Bool { ready && !sending && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 27, style: .continuous)
         HStack(alignment: .bottom, spacing: 6) {
             TextField(isAgent ? "给 Super Agent 发消息" : "给 Ollupi 发消息", text: $text, axis: .vertical)
-                .lineLimit(1...5).padding(.leading, 14).padding(.vertical, 12)
+                .focused(focus).foregroundStyle(Color.duskText)
+                .lineLimit(1...5).padding(.leading, 14).padding(.vertical, 11)
+                .frame(minHeight: 44)
             Button(action: onSend) {
                 Group {
                     if sending { ProgressView() }
                     else {
                         Image(systemName: "arrow.up").font(.body.weight(.semibold))
                             .foregroundStyle(Color.duskOnInk)
-                            .frame(width: 36, height: 36)
-                            .background(Color.duskInk, in: Circle())
-                            .opacity(canSend ? 1 : 0.4)
+                            .frame(width: 38, height: 38)
+                            .background(Color.duskInk.opacity(canSend ? 1 : 0.38), in: Circle())
                     }
                 }.frame(width: 44, height: 44)
             }
@@ -229,8 +275,9 @@ struct Composer: View {
             .disabled(!canSend)
         }
         .padding(5)
-        .background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 27))
-        .overlay(RoundedRectangle(cornerRadius: 27).stroke(Color.duskText.opacity(0.06)))
-        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 8)
+        .background(Color.duskCard, in: shape)
+        .overlay(shape.strokeBorder(Color.duskInk.opacity(focus.wrappedValue ? 0.40 : 0.12)))
+        .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
+        .padding(.horizontal, 16).padding(.vertical, 8)
     }
 }
