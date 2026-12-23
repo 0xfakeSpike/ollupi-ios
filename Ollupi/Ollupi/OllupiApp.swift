@@ -90,10 +90,7 @@ struct RootView: View {
                     Tab("对话", systemImage: "bubble.left.and.bubble.right") {
                         ConversationTab()
                     }
-                    .badge(controller.threadList.threads.filter {
-                        [.waitingOnApproval, .waitingOnUserInput, .waitingOnClient].contains($0.status)
-                        && !controller.isHub($0.workspaceId)
-                    }.count)
+                    .badge(controller.threadList.waitingCount)
                 }
                 .safeAreaInset(edge: .top) {
                     if !controller.isConnected {

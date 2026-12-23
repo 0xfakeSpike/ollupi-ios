@@ -61,3 +61,40 @@ func superAgentFirstMessage() async throws {
     #expect(other.id == id)
     await client.close()
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["OLLUPI_FIXTURE"] == "1"))
+func remoteAnswerAndInterruptClearOnlyResolvedActions() async throws {
+    let client = GatewayClient()
+    try await client.connect(transport: WebSocketTransport(
+        url: gatewayWebSocketURL(from: "ws://127.0.0.1:49381"),
+        token: "fixture-token", clientID: "fixture-id", secret: "fixture-secret"
+    ))
+    let watchdog = Task {
+        do { try await Task.sleep(for: .seconds(5)) } catch { return }
+        await client.close()
+    }
+    defer { watchdog.cancel() }
+    let page = try await client.threadResume(threadId: "t")
+    for _ in 0..<100 {
+        if await client.currentApprovals().count == 1, await client.currentUserInputs().count == 1 { break }
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    #expect(await client.currentUserInputs().count == 1)
+    var events = client.events.makeAsyncIterator()
+    _ = try await client.threadRead(threadId: page.thread.id, beforeSeq: 10)
+    guard case .itemChanged(let note) = await events.next() else {
+        Issue.record("Missing remote answer")
+        return
+    }
+    #expect(note.item.input?.answered == true)
+    #expect(await client.currentUserInputs().isEmpty)
+    #expect(await client.currentApprovals().count == 1)
+    try await client.turnInterrupt(threadId: page.thread.id, turnId: note.item.turnId)
+    guard case .turnChanged(let update) = await events.next() else {
+        Issue.record("Missing stop confirmation")
+        return
+    }
+    #expect(update.turn.status == .interrupted)
+    #expect(await client.currentApprovals().isEmpty)
+    await client.close()
+}

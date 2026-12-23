@@ -88,6 +88,21 @@ func main() {
 				v = M{"thread": t}
 			case "thread/resume":
 				v = M{"seq": 1, "hasMore": false, "items": []M{}, "turns": []M{}, "thread": t}
+			case "thread/read":
+				// Another device answers the question while this client reads history.
+				item := M{"id": "q", "turnId": "r", "seq": 3, "updated": 4, "startedAt": date, "type": "toolCall", "status": "inProgress", "input": M{"askedAt": date, "answered": true, "request": M{}}}
+				b, _ = json.Marshal(M{"jsonrpc": "2.0", "method": "item/changed", "params": M{"threadId": "t", "seq": 4, "item": item}})
+				c.Write(ctx, k, b)
+				v = M{"seq": 4, "hasMore": false, "items": []M{item}, "turns": []M{}, "thread": t}
+			case "turn/interrupt":
+				params, _ := m["params"].(M)
+				if params["threadId"] != "t" || params["turnId"] != "r" {
+					return
+				}
+				turn := M{"agent": "full-main-agent", "id": "r", "model": M{"name": "test", "connection": "main/test"}, "queuedAt": date, "responses": []M{}, "status": "interrupted", "threadId": "t", "usage": M{"cacheWriteInputTokens": 0, "cachedInputTokens": 0, "inputTokens": 1, "outputTokens": 0}}
+				b, _ = json.Marshal(M{"jsonrpc": "2.0", "method": "turn/changed", "params": M{"threadId": "t", "seq": 5, "turn": turn}})
+				c.Write(ctx, k, b)
+				v = M{}
 			case "turn/start":
 				params, _ := m["params"].(M)
 				connection, _ := params["connection"].(string)

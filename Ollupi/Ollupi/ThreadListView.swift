@@ -10,41 +10,19 @@ struct ThreadListView: View {
     @FocusState private var searching: Bool
     private var list: ThreadListStore { controller.threadList }
 
-    private enum Grouping: String, CaseIterable {
-        case waiting = "待处理", active = "进行中", today = "今天", yesterday = "昨天", earlier = "更早"
-    }
-
     var body: some View {
-        let names = Dictionary(list.workspaces.map { ($0.id, $0.name) }, uniquingKeysWith: { _, last in last })
-        let hubs = Set(list.workspaces.filter { $0.kind == .hub }.map(\.id))
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let rows = list.threads.filter {
-            !hubs.contains($0.workspaceId) && $0.role != .hubMainAgent &&
-            (list.selectedWorkspaceId == nil || list.selectedWorkspaceId == $0.workspaceId) &&
-            (term.isEmpty || $0.title.localizedCaseInsensitiveContains(term)
-                || names[$0.workspaceId]?.localizedCaseInsensitiveContains(term) == true)
-        }
-        let calendar = Calendar.current
-        let sections = Dictionary(grouping: rows) { thread -> Grouping in
-            switch thread.status {
-            case .waitingOnApproval, .waitingOnUserInput, .waitingOnClient: return .waiting
-            case .active: return .active
-            case .idle:
-                if calendar.isDateInToday(thread.updatedAt) { return .today }
-                if calendar.isDateInYesterday(thread.updatedAt) { return .yesterday }
-                return .earlier
-            }
-        }
+        let (names, sections) = list.inbox(matching: query)
         VStack(spacing: 0) {
             conversationBar(list.selectedWorkspaceId.flatMap { names[$0] } ?? "全部对话")
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    if let phase = list.phase, rows.isEmpty { SyncHint(phase.rawValue) }
+                    if let phase = list.phase, sections.isEmpty { SyncHint(phase.rawValue) }
                     if let error = list.error {
                         Text(error).font(.subheadline).foregroundStyle(.red)
                         Button("重新加载") { Task { await controller.refresh() } }.frame(minHeight: 44)
                     }
-                    ForEach(Grouping.allCases, id: \.self) { section in
+                    ForEach(ThreadListStore.Grouping.allCases, id: \.self) { section in
                         if let threads = sections[section] {
                             Text(section.rawValue)
                                 .font(.footnote.weight(.semibold))
@@ -69,7 +47,7 @@ struct ThreadListView: View {
                 .padding(.horizontal, 20).padding(.bottom, 18)
             }
             .overlay {
-                if rows.isEmpty && list.error == nil && !list.isLoading {
+                if sections.isEmpty && list.error == nil && !list.isLoading {
                     ContentUnavailableView {
                         Image(decorative: term.isEmpty ? "Wolf-rest" : "Wolf-sniff")
                             .resizable().scaledToFit().frame(width: 108, height: 108)

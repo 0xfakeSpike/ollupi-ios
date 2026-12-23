@@ -62,7 +62,7 @@ Automatic prefetch runs while the app is in the foreground. Open an older conver
 to fetch it on demand. A failed or partial scan preserves unmatched cached rows.
 
 On return to the foreground, a three-second gateway check triggers reconnection if
-the socket is stale. Open 网络诊断 in the workspace sidebar to compare connection,
+the socket is stale. Open 网络诊断 in the workspace picker to compare connection,
 request and send acknowledgment times. Shared diagnostics omit message text and credentials.
 
 ## Super Agent
@@ -73,6 +73,11 @@ Ollupi v0.35.44 keeps one current conversation even when two devices send
 at once. Existing conversations remain searchable in Desktop.
 
 ## Reading conversations on iPhone
+
+The 对话 tab groups requests first, followed by active conversations and
+recent history. Tap the title to switch workspaces or the search icon to
+find a conversation by title or workspace name. The tab badge counts
+pending conversations across workspaces, excluding Super Agent.
 
 The chat shows your messages, streaming replies, agent reports, notices and
 errors. Reasoning, tool logs, intermediate tool narration and context updates
@@ -89,7 +94,7 @@ to see the routing reason and complete handoff.
 
 Ask Super Agent to list the available models, dispatch work with a specific
 provider/model, or switch an existing project conversation without sending
-a message. The menu above the composer shows the model for the next turn.
+a message. Use the menu at the top of the conversation to see or change the model for the next turn.
 A manual selection applies when you send and the conversation keeps that
 model. Running and already queued turns keep their original models.
 
@@ -120,7 +125,7 @@ Update Contract.protocolSHA256 with the digest printed by the generator.
 
 ## Simulator release
 
-The [1.0.10 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.10)
+The [1.0.11 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.11)
 includes a build for the arm64 iOS Simulator on Apple Silicon. Use Xcode
 with an iOS 27 simulator and an [Ollupi v0.35.46 gateway](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.46).
 Unzip the archive, boot the simulator, and run the following in the extracted directory.

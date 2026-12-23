@@ -30,6 +30,46 @@ final class ThreadListStore {
     private var saveTask: Task<Void, Never>?
     private var restored = false
 
+    enum Grouping: String, CaseIterable {
+        case waiting = "待处理", active = "进行中", today = "今天", yesterday = "昨天", earlier = "更早"
+    }
+
+    func inbox(matching query: String) -> (names: [String: String], sections: [Grouping: [ThreadRow]]) {
+        let names = Dictionary(workspaces.map { ($0.id, $0.name) }, uniquingKeysWith: { _, last in last })
+        let hubs = Set(workspaces.filter { $0.kind == .hub }.map(\.id))
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rows = threads.filter {
+            isConversation($0, hubs: hubs) &&
+            (selectedWorkspaceId == nil || selectedWorkspaceId == $0.workspaceId) &&
+            (term.isEmpty || $0.title.localizedCaseInsensitiveContains(term)
+                || names[$0.workspaceId]?.localizedCaseInsensitiveContains(term) == true)
+        }
+        let calendar = Calendar.current
+        let sections = Dictionary(grouping: rows) { thread -> Grouping in
+            switch thread.status {
+            case .waitingOnApproval, .waitingOnUserInput, .waitingOnClient: return .waiting
+            case .active: return .active
+            case .idle:
+                if calendar.isDateInToday(thread.updatedAt) { return .today }
+                if calendar.isDateInYesterday(thread.updatedAt) { return .yesterday }
+                return .earlier
+            }
+        }
+        return (names, sections)
+    }
+
+    private func isConversation(_ thread: ThreadRow, hubs: Set<String>) -> Bool {
+        !hubs.contains(thread.workspaceId) && thread.role != .hubMainAgent
+    }
+
+    var waitingCount: Int {
+        let hubs = Set(workspaces.filter { $0.kind == .hub }.map(\.id))
+        return threads.count {
+            [.waitingOnApproval, .waitingOnUserInput, .waitingOnClient].contains($0.status)
+                && isConversation($0, hubs: hubs)
+        }
+    }
+
     func prepare(_ storage: ConversationCache) async {
         cache = storage
         let snapshot = await storage.snapshot()

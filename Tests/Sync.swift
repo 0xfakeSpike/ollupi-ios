@@ -67,7 +67,43 @@ private actor Fixture: GatewayTransport {
 }
 
 @main struct SyncTest {
+    @MainActor static func checkInboxAndStreaming() {
+        let list = ThreadListStore()
+        let now = Date()
+        let settings = PermissionSettings(permissions: .init())
+        list.upsertWorkspace(.init(createdAt: now, environmentId: "e", id: "w", kind: .project,
+                                   name: "Design", providers: .init(), rootPath: "/", settings: settings, updatedAt: now))
+        for (id, status, days) in [("waiting", ThreadStatus.waitingOnApproval, 5), ("active", .active, 0),
+                                  ("today", .idle, 0), ("yesterday", .idle, 1), ("older", .idle, 7),
+                                  ("hub", .waitingOnUserInput, 0), ("other", .waitingOnClient, 0)] {
+            let date = Calendar.current.date(byAdding: .day, value: -days, to: now)!
+            list.upsert(.init(createdAt: date, id: id, role: id == "hub" ? .hubMainAgent : nil,
+                              settings: settings, status: status, title: id, updatedAt: date,
+                              workspaceId: id == "other" ? "other" : "w"))
+        }
+        precondition(list.waitingCount == 2)
+        let groups = list.inbox(matching: "design").sections
+        precondition(ThreadListStore.Grouping.allCases.flatMap { groups[$0, default: []].map(\.id) }
+                     == ["waiting", "active", "today", "yesterday", "older"])
+        precondition(list.inbox(matching: " TODAY ").sections[.today]?.count == 1)
+        list.select("other", client: nil)
+        precondition(list.inbox(matching: "design").sections.isEmpty)
+        precondition(list.inbox(matching: "").sections[.waiting]?.first?.id == "other")
+
+        let detail = ThreadDetailStore()
+        func append(_ text: String, offset: Int) {
+            detail.apply(delta: .init(delta: text, itemId: "reply", offset: offset,
+                                     threadId: "t", turnId: "r", type: .agentMessage))
+        }
+        append("你好🌙", offset: 0)
+        append("🌙！", offset: 2)
+        append("！", offset: 4)
+        precondition(detail.items.count == 1 && detail.items.first?.text == "你好🌙！")
+        print("Inbox grouping, workspace search, badges and streamed text passed")
+    }
+
     @MainActor static func main() async throws {
+        checkInboxAndStreaming()
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let cache = try ConversationCache(key: "test", folder: folder)

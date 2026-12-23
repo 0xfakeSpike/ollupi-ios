@@ -134,10 +134,33 @@ public actor GatewayClient {
             }
         case NotificationsName.itemChanged:
             if let event = decode(ItemChangedNotification.self, from: notification.params) {
+                // Decisions and answers can arrive from another connected device.
+                let item = event.item
+                let ended = item.status != .pending && item.status != .inProgress
+                if ended || item.approval?.decision != nil {
+                    pendingApprovals = pendingApprovals.filter { id, pending in
+                        let request = pending.request
+                        return request.threadId != event.threadId || request.turnId != item.turnId
+                            || request.itemId != item.id || (!ended && id != item.approval?.approvalId)
+                    }
+                }
+                if ended || item.input?.answered == true,
+                   let request = pendingUserInputs[item.id]?.request,
+                   request.threadId == event.threadId, request.turnId == item.turnId {
+                    pendingUserInputs[item.id] = nil
+                }
                 eventContinuation.yield(.itemChanged(event))
             }
         case NotificationsName.turnChanged:
             if let event = decode(TurnChangedNotification.self, from: notification.params) {
+                if event.turn.status != .queued && event.turn.status != .inProgress {
+                    pendingApprovals = pendingApprovals.filter {
+                        $0.value.request.threadId != event.threadId || $0.value.request.turnId != event.turn.id
+                    }
+                    pendingUserInputs = pendingUserInputs.filter {
+                        $0.value.request.threadId != event.threadId || $0.value.request.turnId != event.turn.id
+                    }
+                }
                 eventContinuation.yield(.turnChanged(event))
             }
         case NotificationsName.modelChanged:
@@ -219,12 +242,12 @@ public actor GatewayClient {
 
     /// Approvals currently waiting on the user, newest last.
     public func currentApprovals() -> [PendingApproval] {
-        pendingApprovals.values.sorted { $0.request.turnId < $1.request.turnId }
+        pendingApprovals.values.sorted { $0.id < $1.id }
     }
 
     /// User-input requests currently waiting on the user.
     public func currentUserInputs() -> [PendingUserInput] {
-        Array(pendingUserInputs.values)
+        pendingUserInputs.values.sorted { $0.id < $1.id }
     }
 
     /// Answers a pending approval request.
