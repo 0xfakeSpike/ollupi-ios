@@ -6,6 +6,7 @@ struct ThreadListView: View {
     @State private var query = ""
     @Binding var sidebar: Bool
     @State private var creating = false
+    @FocusState private var searching: Bool
     private var list: ThreadListStore { controller.threadList }
     private func workspace(_ id: String) -> String {
         if controller.isHub(id) { return "Super Agent" }
@@ -22,9 +23,86 @@ struct ThreadListView: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            conversationBar
+            conversations
+        }
+        .background(Color.duskCanvas.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .onChange(of: list.selectedWorkspaceId) { _, _ in query = "" }
+    }
+
+    private var conversationBar: some View {
+        let name = list.selectedWorkspaceId.map(workspace) ?? "全部对话"
+        return HStack(spacing: 10) {
+            Button {
+                sidebar = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "sidebar.left").font(.title3)
+                    Text(name).font(.subheadline.weight(.semibold))
+                        .lineLimit(1).truncationMode(.middle).frame(maxWidth: 86, alignment: .leading)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("切换工作区")
+            .accessibilityValue(name)
+
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("搜索对话", text: $query)
+                    .textFieldStyle(.plain)
+                    .focused($searching)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .onSubmit { searching = false }
+                if !query.isEmpty {
+                    Button {
+                        query = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("清空搜索")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(Color.duskText)
+            .padding(.leading, 12)
+            .padding(.trailing, query.isEmpty ? 12 : 0)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Color.duskSurface, in: Capsule())
+            .contentShape(Capsule())
+            .onTapGesture { searching = true }
+
+            Button {
+                searching = false
+                creating = true
+                Task { await controller.newThread(); creating = false }
+            } label: {
+                Group {
+                    if creating { ProgressView() } else { Image(systemName: "square.and.pencil").font(.title2) }
+                }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("新建对话")
+            .disabled(!controller.isConnected || creating)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Color.duskInk)
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .padding(.vertical, 6)
+    }
+
+    private var conversations: some View {
         let rows = visible
-        List {
-            if let phase = list.phase, phase != .older {
+        return List {
+            if let phase = list.phase, rows.isEmpty {
                 SyncHint(phase.rawValue).listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
             if let error = list.error {
@@ -42,14 +120,11 @@ struct ThreadListView: View {
                 }
                 .buttonStyle(.plain)
                 .listRowBackground(Color.clear)
-                .disabled(!controller.isConnected)
                 .contextMenu {
                     Button("复制标题", systemImage: "doc.on.doc") { UIPasteboard.general.string = thread.title }
                 }
             }
-            if list.phase == .older {
-                SyncHint("正在加载更早的对话…").listRowSeparator(.hidden).listRowBackground(Color.clear)
-            } else if rows.isEmpty && list.error == nil && !list.isLoading && !list.hasMore {
+            if rows.isEmpty && list.error == nil && !list.isLoading {
                 ContentUnavailableView {
                     Image(decorative: query.isEmpty ? "Wolf-rest" : "Wolf-sniff")
                         .resizable().scaledToFit().frame(width: 96, height: 96)
@@ -58,37 +133,10 @@ struct ThreadListView: View {
                     Text(query.isEmpty ? "点右上角的写作按钮，向 Ollupi 描述任务。" : "试试其他关键词或工作区。")
                 }.listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
-            if list.hasMore && !list.isLoading {
-                Button("加载更早的对话") { Task { await controller.loadMoreThreads() } }
-                    .frame(maxWidth: .infinity).listRowSeparator(.hidden).listRowBackground(Color.clear)
-
-            }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(Color.duskCanvas.ignoresSafeArea())
-        .navigationTitle(list.selectedWorkspaceId.map(workspace) ?? "全部对话")
-        .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索对话")
-        .onChange(of: list.selectedWorkspaceId) { _, _ in query = "" }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    sidebar = true
-                } label: { Image(systemName: "sidebar.left") }
-                .accessibilityLabel("工作区")
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    creating = true
-                    Task { await controller.newThread(); creating = false }
-                } label: {
-                    if creating { ProgressView() } else { Image(systemName: "square.and.pencil") }
-                }
-                .accessibilityLabel("新建对话")
-                .disabled(!controller.isConnected || creating)
-            }
-        }
+        .scrollDismissesKeyboard(.immediately)
         .refreshable { await controller.refresh() }
     }
 
@@ -133,6 +181,13 @@ struct ConversationTab: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sidebar = false
 
+    private func title(for id: String) -> String {
+        if let thread = controller.threadDetail.thread, thread.id == id, !thread.title.isEmpty {
+            return thread.title
+        }
+        return controller.threadList.threads.first { $0.id == id && !$0.title.isEmpty }?.title ?? "新对话"
+    }
+
     var body: some View {
         @Bindable var controller = controller
         ZStack(alignment: .leading) {
@@ -140,6 +195,9 @@ struct ConversationTab: View {
                 ThreadListView(sidebar: $sidebar)
                     .navigationDestination(for: String.self) { id in
                         ThreadDetailView(threadID: id, detail: controller.threadDetail)
+                            .toolbar(.visible, for: .navigationBar)
+                            .navigationTitle(title(for: id))
+                            .navigationBarTitleDisplayMode(.inline)
                     }
             }
             .onChange(of: controller.path) { _, path in
@@ -183,6 +241,7 @@ private struct WorkspaceDrawer: View {
     @Binding var sidebar: Bool
     @State private var query = ""
     @State private var confirm = false
+    @State private var diagnostics = false
     private var list: ThreadListStore { controller.threadList }
 
     var body: some View {
@@ -219,6 +278,16 @@ private struct WorkspaceDrawer: View {
                 }.padding(.horizontal, 12)
             }.scrollDismissesKeyboard(.interactively)
             Divider()
+            Button {
+                diagnostics = true
+            } label: {
+                HStack {
+                    Label("网络诊断", systemImage: "waveform.path.ecg")
+                    Spacer()
+                    if let ms = controller.probeMS { Text("\(ms) ms").monospacedDigit() }
+                    Image(systemName: "chevron.right").font(.caption)
+                }.frame(minHeight: 38).padding(.horizontal, 20)
+            }.sheet(isPresented: $diagnostics) { ConnectionDiagnostics() }
             HStack {
                 Circle().fill(controller.isConnected ? Color.duskInk : Color.orange).frame(width: 8, height: 8)
                 Text(controller.connectionLabel).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
@@ -229,14 +298,14 @@ private struct WorkspaceDrawer: View {
         .confirmationDialog("断开服务器连接？", isPresented: $confirm, titleVisibility: .visible) {
             Button("断开连接", role: .destructive) { Task { await controller.disconnect() } }
             Button("取消", role: .cancel) {}
-        } message: { Text("未发送的草稿会被清除，登录信息仍保存在本机。") }
+        } message: { Text("登录信息、草稿和已缓存的对话仍保存在本机。") }
     }
 
     private func workspaceButton(_ id: String?, _ title: String) -> some View {
         let selected = list.selectedWorkspaceId == id
         let radar = list.workspaces.contains { $0.id == id && $0.kind == .radar }
         return Button {
-            list.selectedWorkspaceId = id
+            controller.selectWorkspace(id)
             sidebar = false
         } label: {
             HStack(spacing: 12) {
@@ -264,8 +333,6 @@ struct AgentHome: View {
                 ThreadDetailView(threadID: id, detail: controller.agentDetail).id(id)
             } else {
                 welcome
-                    .navigationTitle("Super Agent")
-                    .navigationBarTitleDisplayMode(.inline)
             }
         }
         .onChange(of: controller.agentDraft) { _, text in
@@ -297,7 +364,7 @@ struct AgentHome: View {
                     }.frame(minHeight: geo.size.height, alignment: .leading).padding(.horizontal, 22)
                 }.scrollDismissesKeyboard(.interactively)
             }
-            if let phase = controller.threadList.phase, phase != .older {
+            if let phase = controller.threadList.phase, phase == .workspaces {
                 SyncHint(phase.rawValue).padding(.horizontal, 22)
             } else if let error = controller.threadList.error {
                 HStack {
@@ -347,6 +414,60 @@ struct SyncHint: View {
             slow = false
             do { try await Task.sleep(for: .seconds(4)) } catch { return }
             slow = true
+        }
+    }
+}
+
+private struct ConnectionDiagnostics: View {
+    @Environment(GatewayController.self) private var controller
+    @Environment(\.dismiss) private var dismiss
+    private func ms(_ value: Int?) -> String { value.map { "\($0) ms" } ?? "暂无" }
+    private var measurements: [(String,String)] {
+        [
+            ("网络", controller.networkType),
+            ("建连与初始化", ms(controller.connectionMS)),
+            ("网关往返", ms(controller.probeMS)),
+            ("工作区列表", ms(controller.threadList.lastWorkspaceMS)),
+            ("工作区首屏", ms(controller.threadList.lastListMS)),
+            ("对话详情", ms(controller.threadDetail.lastLoadMS)),
+            ("Super Agent", ms(controller.agentDetail.lastLoadMS)),
+            ("发送确认", ms(controller.sendMS)),
+            ("本次会话重连", "\(controller.reconnects) 次")
+        ]
+    }
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(measurements, id: \.0) { name, value in
+                        LabeledContent(name, value: value).monospacedDigit()
+                    }
+                    Button(controller.checking ? "检测中…" : "检测并刷新") { controller.verifyConnection() }
+                        .disabled(controller.checking)
+                } footer: {
+                    Text("网关往返包含服务器处理时间。发送确认不含模型生成时间。")
+                }
+                Section("本地同步") {
+                    LabeledContent("工作区", value: "\(controller.threadList.workspaces.count)")
+                    LabeledContent("未归档对话", value: "\(controller.threadList.threads.count)")
+                    if let error = controller.threadList.cacheError ?? controller.threadDetail.cacheError ?? controller.agentDetail.cacheError {
+                        Text(error).foregroundStyle(.red)
+                    }
+                    Text(controller.threadList.allowHistory ? "优先更新最近对话，空闲时补齐历史。" : "当前网络仅优先更新近期对话，旧消息按需加载。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Section("近期连接事件") {
+                    ForEach(Array(controller.timeline.enumerated()), id: \.offset) { event in
+                        Text(event.element).font(.footnote).monospacedDigit()
+                    }
+                    ShareLink(item: (measurements.map { $0.0 + " " + $0.1 } + controller.timeline).joined(separator: "\n")) {
+                        Label("分享诊断记录", systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden).background(Color.duskCanvas)
+            .navigationTitle("网络诊断").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("完成") { dismiss() } }
         }
     }
 }

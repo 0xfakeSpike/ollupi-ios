@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Network
 import OllupiProtocol
 
 /// Owns the `GatewaySession` and fans its state and events out into the
@@ -12,9 +13,9 @@ final class GatewayController {
     private(set) var state: GatewaySession.State = .disconnected
     private(set) var serverInfo: GatewayClient.ServerInfoView?
     var lastError: String?
-    var path: [String] = []
-    var drafts: [String: String] = [:]
-    var agentDraft = ""
+    var path: [String] = [] { didSet { threadList.visibleThread = path.last } }
+    var drafts: [String: String] = [:] { didSet { saveDrafts() } }
+    var agentDraft = "" { didSet { saveDrafts() } }
     var agentError: String?
     private(set) var startingAgent = false
     private var agentRequest: (text: String, id: String, thread: ThreadRow?)?
@@ -40,7 +41,143 @@ final class GatewayController {
     private var observerTasks: [Task<Void, Never>] = []
     private var refreshTask: Task<Void, Never>?
     private var refreshVersion = 0
-    private var lastSync: Date?
+    private var storage: ConversationCache?
+    private var cacheTask: Task<Void,Never>?
+    private var draftTask: Task<Void,Never>?
+    private var monitor: NWPathMonitor?
+    private var probeTask: Task<Void,Never>?
+    private var attemptStarted = ContinuousClock.now
+    private var backgrounded = false
+    private var cachedUI = false
+    private(set) var connectionMS: Int?
+    private(set) var probeMS: Int?
+    private(set) var sendMS: Int?
+    private(set) var networkType = "检测中"
+    private(set) var timeline: [String] = []
+    private(set) var checking = false
+    private(set) var reconnects = 0
+    private var reconnectStart: ContinuousClock.Instant?
+    private var previousPath: NWPath?
+    private var profile: ConnectionSettings?
+    private var retryTask: Task<Void,Never>?
+
+    private func log(_ event: String) {
+        let time = Date().formatted(date: .omitted, time: .standard)
+        timeline = Array((["\(time)  \(event)"] + timeline).prefix(30))
+    }
+
+    private func saveDrafts() {
+        guard let storage else { return }
+        draftTask?.cancel()
+        draftTask = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            guard let self, self.storage === storage else { return }
+            await flushDrafts()
+        }
+    }
+
+    private func flushDrafts() async {
+        guard let storage else { return }
+        do { try await storage.save(.init(agent: agentDraft, threads: drafts.filter { !$0.value.isEmpty })) }
+        catch { threadList.cacheError = "草稿写入失败" }
+    }
+
+    private func prepareCache(_ settings: ConnectionSettings) {
+        guard storage == nil else { return }
+        do {
+            let cache = try ConversationCache(key: settings.cacheKey)
+            storage = cache
+            threadDetail.storage = cache
+            agentDetail.storage = cache
+            cacheTask = Task { [weak self] in
+                guard let self else { return }
+                await threadList.prepare(cache)
+                let saved = await cache.drafts()
+                guard self.storage === cache else { return }
+                if let saved {
+                    drafts.merge(saved.threads) { existing, _ in existing }
+                    if agentDraft.isEmpty { agentDraft = saved.agent }
+                }
+                cachedUI = !threadList.workspaces.isEmpty
+                if let hub = activeHub, let row = threadList.threads.first(where: { $0.workspaceId == hub.id }),
+                   agentDetail.threadId == nil, agentDraft.isEmpty {
+                    await agentDetail.load(client: nil, threadId: row.id)
+                }
+            }
+        } catch { threadList.cacheError = "本地缓存不可用" }
+    }
+
+    func resumeSaved() {
+        guard state == .disconnected, !UserDefaults.standard.bool(forKey: "ollupi.manuallyDisconnected") else { return }
+        let saved = ConnectionSettings.load()
+        guard !saved.token.isEmpty, let url = try? gatewayWebSocketURL(from: saved.address) else { return }
+        connect(url: url, settings: saved)
+    }
+
+    private func observePath() {
+        guard monitor == nil else { return }
+        let watcher = NWPathMonitor()
+        monitor = watcher
+        watcher.pathUpdateHandler = { [weak self, weak watcher] network in
+            Task { @MainActor in
+                guard let self, let watcher, self.monitor === watcher else { return }
+                let previous = self.previousPath
+                self.previousPath = network
+                let online = network.status == .satisfied
+                self.networkType = !online ? "无网络" : network.usesInterfaceType(.wifi) ? "Wi-Fi" :
+                    network.usesInterfaceType(.cellular) ? "蜂窝网络" : "其他网络"
+                self.threadList.allowHistory = online && !network.isExpensive && !network.isConstrained
+                guard let previous, previous != network else { return }
+                self.log("网络变化 · " + self.networkType)
+                if online && !self.backgrounded { self.verifyConnection() }
+            }
+        }
+        watcher.start(queue: DispatchQueue(label: "ai.ollupi.path"))
+    }
+
+    func background() {
+        backgrounded = true
+        threadList.cancelLoading()
+        Task { await flushDrafts() }
+    }
+
+    func foreground() {
+        backgrounded = false
+        verifyConnection()
+    }
+
+    func verifyConnection() {
+        guard let current = client, isConnected else {
+            if case .failed = state { retryConnection() }
+            return
+        }
+        guard !checking else { return }
+        checking = true
+        probeTask = Task { [weak self] in
+            guard let self else { return }
+            let began = ContinuousClock.now
+            do {
+                try await current.probe()
+                guard self.client === current, !Task.isCancelled else { return }
+                checking = false
+                probeMS = began.elapsedMS
+                log("网关响应 \(began.elapsedMS) ms")
+                cancelRefresh()
+                await refresh()
+            } catch {
+                guard self.client === current, !Task.isCancelled else { return }
+                checking = false
+                probeMS = nil
+                log("连接探测失败，正在重连")
+                await current.close()
+            }
+        }
+    }
+
+    func retryConnection() {
+        guard let profile, let url = try? gatewayWebSocketURL(from: profile.address) else { return }
+        connect(url: url, settings: profile)
+    }
     private var pollTask: Task<Void, Never>?
 
     var isConnected: Bool {
@@ -48,7 +185,7 @@ final class GatewayController {
         return false
     }
 
-    var showsMainUI: Bool { serverInfo != nil }
+    var showsMainUI: Bool { serverInfo != nil || cachedUI }
 
     var connectionLabel: String {
         switch state {
@@ -67,6 +204,10 @@ final class GatewayController {
         teardownObservers()
         if let previous = session { Task { await previous.stop() } }
         lastError = nil
+        profile = settings
+        attemptStarted = .now
+        observePath()
+        if ConnectionSettings.load().cacheKey == settings.cacheKey { prepareCache(settings) }
         pendingSettings = settings
         state = .connecting
         let session = GatewaySession {
@@ -75,6 +216,7 @@ final class GatewayController {
         self.session = session
         observerTasks.append(Task { [weak self] in
             for await newState in session.states {
+                if case .failed = newState { await self?.cacheTask?.value }
                 guard self?.session === session else { return }
                 self?.handleState(newState)
             }
@@ -89,6 +231,8 @@ final class GatewayController {
     }
 
     func disconnect() async {
+        UserDefaults.standard.set(true, forKey: "ollupi.manuallyDisconnected")
+        await flushDrafts()
         teardownObservers()
         let session = self.session
         self.session = nil
@@ -103,6 +247,21 @@ final class GatewayController {
     }
 
     private func clearData() {
+        retryTask?.cancel()
+        monitor?.cancel()
+        monitor = nil
+        previousPath = nil
+        profile = nil
+        cacheTask?.cancel()
+        draftTask?.cancel()
+        cachedUI = false
+        storage = nil
+        timeline = []
+        reconnects = 0
+        reconnectStart = nil
+        probeMS = nil
+        connectionMS = nil
+        sendMS = nil
         pendingSettings = nil
         path = []
         agentDraft = ""
@@ -119,6 +278,9 @@ final class GatewayController {
     }
 
     private func teardownObservers() {
+        retryTask?.cancel()
+        probeTask?.cancel()
+        checking = false
         observerTasks.forEach { $0.cancel() }
         observerTasks.removeAll()
         pollTask?.cancel()
@@ -131,8 +293,10 @@ final class GatewayController {
         case .connected:
             Task { await onConnected() }
         case .failed(let message):
+            cancelRefresh()
+            probeTask?.cancel()
+            checking = false
             client = nil
-            serverInfo = nil
             pollTask?.cancel()
             approvals = []
             pendingInputs = []
@@ -140,9 +304,33 @@ final class GatewayController {
                 session = nil
                 Task { await failed.stop() }
             }
-            clearData()
-            lastError = message
+            if showsMainUI && !message.contains("Another client") {
+                log("暂时离线，可继续阅读缓存")
+                let cause = message.lowercased()
+                if ["401", "403", "unauthorized", "forbidden"].contains(where: cause.contains) {
+                    lastError = "访问被拒绝，请断开连接后检查凭据。"
+                    return
+                }
+                retryTask?.cancel()
+                retryTask = Task { [weak self] in
+                    do { try await Task.sleep(for: .seconds(15)) } catch { return }
+                    guard let self, !backgrounded, case .failed = state else { return }
+                    retryConnection()
+                }
+            } else {
+                serverInfo = nil
+                clearData()
+                lastError = message
+            }
         case .disconnected, .connecting, .reconnecting:
+            if case .reconnecting(let attempt) = newState, attempt == 1 {
+                reconnects += 1
+                reconnectStart = .now
+                log("连接中断")
+            }
+            if case .connecting = newState { attemptStarted = .now }
+            probeTask?.cancel()
+            checking = false
             cancelRefresh()
             client = nil
             approvals = []
@@ -157,7 +345,13 @@ final class GatewayController {
         client = current
         let info = await current.serverInfoView()
         guard current === client else { return }
-        if let settings = pendingSettings { threadList.prepare(key: settings.cacheKey) }
+        connectionMS = attemptStarted.elapsedMS
+        if let start = reconnectStart { log("恢复连接 \(start.elapsedMS) ms"); reconnectStart = nil }
+        else { log("连接成功 \(attemptStarted.elapsedMS) ms") }
+        if let settings = pendingSettings { prepareCache(settings) }
+        await cacheTask?.value
+        guard current === client, self.session === session else { return }
+        UserDefaults.standard.set(false, forKey: "ollupi.manuallyDisconnected")
         serverInfo = info
         lastError = nil
         if let settings = pendingSettings, !settings.save() { lastError = "无法保存连接到钥匙串。" }
@@ -177,31 +371,37 @@ final class GatewayController {
         refreshVersion += 1
         refreshTask?.cancel()
         refreshTask = nil
-        lastSync = nil
+        threadDetail.cancelLoad()
+        agentDetail.cancelLoad()
+        agentVersion += 1
         threadList.cancelLoading()
     }
 
-    func refresh(foreground: Bool = false) async {
+    func refresh() async {
         guard let current = client, isConnected else { return }
         if let refreshTask { await refreshTask.value; return }
-        if foreground, let lastSync, Date().timeIntervalSince(lastSync) < 15 { return }
         refreshVersion += 1
         let version = refreshVersion
         let task = Task {
-            let open = threadDetail.threadId
-            let revision = threadDetail.revision
-            await threadList.reload(client: current)
-            guard client === current, version == refreshVersion, threadList.error == nil else { return }
-            if let open, open == threadDetail.threadId, revision == threadDetail.revision, !threadDetail.isLoading {
-                if threadDetail.visible { await threadDetail.load(client: current, threadId: open) }
-                else { threadDetail.needsRefresh = true }
+            // An existing detail needs only its thread ID. Never put it behind list paging.
+            guard client === current, version == refreshVersion, !backgrounded else { return }
+            let detailTask = Task {
+                guard client === current, version == refreshVersion else { return }
+                if let id = threadDetail.threadId, threadDetail.visible {
+                    await threadDetail.load(client: current, threadId: id)
+                } else if !threadDetail.visible { threadDetail.needsRefresh = true }
             }
+            let hub = activeHub?.id
+            let agentTask = Task {
+                guard client === current, version == refreshVersion, hub != nil else { return }
+                await syncAgent(refresh: true)
+            }
+            await threadList.reload(client: current)
             guard client === current, version == refreshVersion else { return }
-            await syncAgent(refresh: true)
-            guard client === current, version == refreshVersion else { return }
-            threadList.continueInBackground(client: current)
-            lastSync = Date()
-            await refreshRequests()
+            if hub == nil || hub != activeHub?.id { await syncAgent(refresh: true) }
+            await detailTask.value
+            await agentTask.value
+            if client === current { await refreshRequests() }
         }
         refreshTask = task
         await task.value
@@ -252,6 +452,7 @@ final class GatewayController {
                 }
             } else {
                 threadList.remove(threadId: note.threadId)
+                drafts[note.threadId] = nil
                 if threadDetail.threadId == note.threadId { path = [] }
                 if agentDetail.threadId == note.threadId { agentVersion += 1 }
                 agentDetail.forget(note.threadId)
@@ -301,6 +502,7 @@ final class GatewayController {
         do {
             let row = try await client.currentHubThread(workspaceID: hub.id)
             guard self.client === client, version == agentVersion, !startingAgent else { return }
+            threadList.setCurrentHub(row, workspace: hub.id)
             guard let row else {
                 agentError = nil
                 agentDetail.reset()
@@ -320,13 +522,11 @@ final class GatewayController {
         await agentDetail.load(client: client, threadId: id)
     }
 
-    func loadMoreThreads() async {
-        guard let client else { return }
-        await threadList.loadMore(client: client)
+    func selectWorkspace(_ id: String?) {
+        threadList.select(id, client: client)
     }
 
     func openThread(_ threadId: String) async {
-        guard let client else { return }
         path = [threadId]
         await threadDetail.load(client: client, threadId: threadId)
     }
@@ -399,11 +599,17 @@ final class GatewayController {
     }
 
     func loadOlderItems(in threadDetail: ThreadDetailStore) async {
-        guard let client,
-            let threadId = threadDetail.threadId,
+        guard let threadId = threadDetail.threadId,
             let oldest = threadDetail.items.map(\.seq).min() else { return }
         do {
-            let page = try await client.threadRead(threadId: threadId, beforeSeq: oldest)
+            if let page = await storage?.page(threadId, before: oldest), threadDetail.threadId == threadId {
+                threadDetail.prepend(page: page)
+                return
+            }
+            guard let client else { lastError = "更早的消息尚未缓存"; return }
+            let page = try await client.threadRead(threadId: threadId, beforeSeq: oldest, limit: 100)
+            guard self.client === client else { return }
+            try? await storage?.save(page, before: oldest)
             guard threadDetail.threadId == threadId else { return }
             threadDetail.prepend(page: page)
         } catch {
@@ -426,6 +632,7 @@ final class GatewayController {
         if let previous, previous.text == text, previous.connection == connection { key = previous.id }
         else { key = UUID().uuidString.lowercased() }
         retries[threadId] = (text, connection, key)
+        let start = ContinuousClock.now
         do {
             _ = try await client.turnStart(
                 threadId: threadId,
@@ -434,6 +641,7 @@ final class GatewayController {
                 clientRequestId: key
             )
             guard self.client === client else { return }
+            sendMS = start.elapsedMS
             retries[threadId] = nil
             if detail.threadId == threadId, detail.chosenConnection == connection { detail.chosenConnection = nil }
             if drafts[threadId] == text { drafts[threadId] = nil }
@@ -443,8 +651,7 @@ final class GatewayController {
     }
 
     func interrupt(in threadDetail: ThreadDetailStore) async {
-        guard let client,
-            let threadId = threadDetail.threadId,
+        guard let client, let threadId = threadDetail.threadId,
             let turn = threadDetail.activeTurn else { return }
         do {
             try await client.turnInterrupt(threadId: threadId, turnId: turn.id)

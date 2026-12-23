@@ -52,7 +52,7 @@ struct ConnectionSettings: Codable {
     }
 
     static func forget() {
-        Task { await ConversationIndex.shared.clear() }
+        try? ConversationCache.forgetAll()
         SecItemDelete(query("connection-v2") as CFDictionary)
         clearLegacy()
     }
@@ -63,34 +63,4 @@ extension ConnectionSettings {
         let data = (try? JSONEncoder().encode([address, token, clientID, secret])) ?? Data()
         return Data(SHA256.hash(data: data)).base64EncodedString()
     }
-}
-
-/// One protected, disposable index. Never serialize credentials or chat messages.
-actor ConversationIndex {
-    static let shared = ConversationIndex()
-    struct Snapshot: Codable, Sendable {
-        let key: String
-        let saved: Date
-        let workspaces: [WorkspaceRow]
-        let threads: [ThreadRow]
-    }
-    private let file = URL.cachesDirectory.appending(path: "ollupi-index-v1.json")
-
-    func read(key: String) -> Snapshot? {
-        guard let data = try? Data(contentsOf: file),
-              let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data),
-              snapshot.key == key, Date().timeIntervalSince(snapshot.saved) < 86400 else {
-            clear()
-            return nil
-        }
-        return snapshot
-    }
-
-    func write(_ snapshot: Snapshot) {
-        guard !Task.isCancelled, let data = try? JSONEncoder().encode(snapshot),
-              data.count < 4_000_000 else { return }
-        try? data.write(to: file, options: [.atomic, .completeFileProtection])
-    }
-
-    func clear() { try? FileManager.default.removeItem(at: file) }
 }

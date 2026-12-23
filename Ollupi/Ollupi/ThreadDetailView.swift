@@ -31,13 +31,15 @@ struct ThreadDetailView: View {
         let messages = ConversationEntry.visibleItems(detail.items, pinnedRequestIDs: pinned)
         let empty = messages.isEmpty && !detail.hasMore && detail.activeTurn == nil && pinned.isEmpty
         VStack(spacing: 0) {
-            if detail.isLoading && !empty {
+            if !controller.isConnected && !messages.isEmpty {
+                Label("正在阅读本地缓存", systemImage: "internaldrive").font(.caption).foregroundStyle(.secondary)
+            } else if detail.isLoading && !empty {
                 SyncHint(detail.showingCache ? "已显示缓存，正在同步最新消息…" : "正在更新对话…")
                     .padding(.horizontal, 20)
             }
             if let error = detail.error {
                 Text(error).foregroundStyle(.red)
-                Button("重试") { Task { await controller.reloadDetail(detail) } }
+                if controller.isConnected { Button("重试") { Task { await controller.reloadDetail(detail) } } }
             }
             if empty {
                 if detail.isLoading {
@@ -91,8 +93,6 @@ struct ThreadDetailView: View {
             if detail.needsRefresh { Task { await controller.reloadDetail(detail) } }
         }
         .onDisappear { detail.visible = false }
-        .navigationTitle(detail.thread?.title.nonEmptyTitle ?? controller.threadList.threads.first(where: { $0.id == threadID })?.title.nonEmptyTitle ?? "新对话")
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $activeApproval) { approval in
             ApprovalSheet(approval: approval) { decision in
                 Task { await controller.respond(to: approval, decision: decision) }
@@ -199,10 +199,6 @@ struct ThreadDetailView: View {
             }
         }
     }
-}
-
-private extension String {
-    var nonEmptyTitle: String? { isEmpty ? nil : self }
 }
 
 struct Composer: View {

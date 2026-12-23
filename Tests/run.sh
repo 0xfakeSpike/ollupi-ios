@@ -11,3 +11,8 @@ sleep 0.5
 kill -0 "$pid"
 cd OllupiProtocol
 OLLUPI_FIXTURE=1 swift test
+bin=$(swift build --show-bin-path)
+cd "$root"
+swiftc -swift-version 6 -parse-as-library -I "$bin" -L "$bin" -lOllupiProtocol \
+    Ollupi/Ollupi/ThreadListStore.swift Ollupi/Ollupi/ThreadDetailStore.swift Tests/Sync.swift -o "$tmp/sync"
+"$tmp/sync"

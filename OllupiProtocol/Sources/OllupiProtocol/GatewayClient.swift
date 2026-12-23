@@ -311,6 +311,12 @@ public actor GatewayClient {
         }
     }
 
+    /// Probe the authenticated RPC path, including the origin behind a proxy.
+    public func probe(timeout: Duration = .seconds(3)) async throws {
+        guard let peer else { throw GatewayError.transportClosed }
+        _ = try await peer.call(method: MethodsName.modelList, params: .object([:]), timeout: timeout)
+    }
+
     public func modelList() async throws -> ModelListResult {
         try await request(MethodsName.modelList, params: Empty.object([:]))
     }

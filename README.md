@@ -48,6 +48,23 @@ fields. After a successful handshake the profile is saved in the device
 Keychain. Changing the saved address clears the credential fields.
 Use the menu in the thread list to disconnect or refresh.
 
+## Offline reading and sync
+
+The app restores the saved profile unless you disconnected manually. A device-protected
+SQLite cache stores workspace and thread indexes, drafts and message pages separately
+for each connection profile. Disconnect keeps these files. Forgetting the server removes
+all local conversation caches and drafts.
+
+All conversations is a local view. Every list request is scoped to a workspace.
+The selected workspace gets its first 20 rows first. The app checks recent details
+by update time before filling older pages on an unconstrained, unmetered connection.
+Automatic prefetch runs while the app is in the foreground. Open an older conversation
+to fetch it on demand. A failed or partial scan preserves unmatched cached rows.
+
+On return to the foreground, a three-second gateway check triggers reconnection if
+the socket is stale. Open 网络诊断 in the workspace sidebar to compare connection,
+request and send acknowledgment times. Shared diagnostics omit message text and credentials.
+
 ## Super Agent
 
 The Super Agent tab resumes your current conversation across iOS and Desktop
@@ -103,7 +120,7 @@ Update Contract.protocolSHA256 with the digest printed by the generator.
 
 ## Simulator release
 
-The [1.0.5 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.5)
+The [1.0.10 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.10)
 includes a build for the arm64 iOS Simulator on Apple Silicon. Use Xcode
 with an iOS 27 simulator and an [Ollupi v0.35.46 gateway](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.46).
 Unzip the archive, boot the simulator, and run the following in the extracted directory.
