@@ -3,7 +3,7 @@
 //   swift run -c release OllupiProtocolCodegen \
 //     contract/protocol.schema.json Sources/OllupiProtocol/Generated/Generated.swift
 //
-// Contract sha256: d00ecd24983d7749aaff6492335bf137720db31f055efb5de33ded9e91a5645a
+// Contract sha256: 7cee04ef75e38732516b8b4b7cbe1dddbbe722f8f4e2120998198a74c637a7a7
 
 import Foundation
 
@@ -557,6 +557,7 @@ public struct CommandOutput: Codable, Hashable, Sendable {
     public var signal: String?
     public var stderr: String
     public var stdout: String
+    public var timed_out_after_sec: Int?
     public var truncated: Bool?
     public var work_dir: String
 
@@ -567,6 +568,7 @@ public struct CommandOutput: Codable, Hashable, Sendable {
         signal: String? = nil,
         stderr: String,
         stdout: String,
+        timed_out_after_sec: Int? = nil,
         truncated: Bool? = nil,
         work_dir: String
     ) {
@@ -576,6 +578,7 @@ public struct CommandOutput: Codable, Hashable, Sendable {
         self.signal = signal
         self.stderr = stderr
         self.stdout = stdout
+        self.timed_out_after_sec = timed_out_after_sec
         self.truncated = truncated
         self.work_dir = work_dir
     }
@@ -587,6 +590,7 @@ public struct CommandOutput: Codable, Hashable, Sendable {
         case signal
         case stderr
         case stdout
+        case timed_out_after_sec
         case truncated
         case work_dir
     }
@@ -3184,18 +3188,26 @@ public struct Plan: Codable, Hashable, Sendable {
 
 // swift-mark: PlanStep
 public struct PlanStep: Codable, Hashable, Sendable {
+    public var id: String?
+    public var owner: String?
     public var status: PlanStepStatus
     public var step: String
 
     public init(
+        id: String? = nil,
+        owner: String? = nil,
         status: PlanStepStatus,
         step: String
     ) {
+        self.id = id
+        self.owner = owner
         self.status = status
         self.step = step
     }
 
     private enum CodingKeys: String, CodingKey {
+        case id
+        case owner
         case status
         case step
     }
@@ -4336,18 +4348,22 @@ public enum Status: String, Codable, Hashable, Sendable, CaseIterable {
 public struct SubagentCall: Codable, Hashable, Sendable {
     public var `description`: String
     public var prompt: String
+    public var step_id: String?
 
     public init(
         `description`: String,
-        prompt: String
+        prompt: String,
+        step_id: String? = nil
     ) {
         self.`description` = `description`
         self.prompt = prompt
+        self.step_id = step_id
     }
 
     private enum CodingKeys: String, CodingKey {
         case `description`
         case prompt
+        case step_id
     }
 }
 

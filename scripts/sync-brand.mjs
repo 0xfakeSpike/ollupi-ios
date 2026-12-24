@@ -38,19 +38,14 @@ const wordmark = join(catalog,'Wordmark.imageset')
 contents(wordmark, {images:[{filename:'wordmark.svg',idiom:'universal'}], properties:{'preserves-vector-representation':true,'template-rendering-intent':'template'}})
 copyFileSync(join(brand,'wordmark.svg'), join(wordmark,'wordmark.svg'))
 
-// iOS masks the square itself. Export the full 824-unit scene without
-// the macOS drop shadow, transparent margin or rounded clipping layer.
+// iOS masks the full-bleed export of the same drawing used on macOS.
 const iconDir = join(catalog, 'AppIcon.appiconset')
 contents(iconDir, {images:[{idiom:'universal',platform:'ios',size:'1024x1024',filename:'AppIcon.png'}]})
-const icon = read('app-icon-dusk.svg')
-const defs = icon.slice(icon.indexOf('<defs>'), icon.indexOf('<clipPath id="oid-sq">'))
-const layers = icon.slice(icon.indexOf('<g filter="url(#oid-grain)">'), icon.lastIndexOf('</g></svg>'))
-if (!defs || !layers || !layers.includes('oid-sky')) throw Error('Check the desktop Dusk icon layout')
 jobs.push({file:join(iconDir,'AppIcon.png'),width:1024,height:1024,opaque:true,
-  source:svg('100 100 824 824', defs + '</defs>' + layers)})
+  source:read('app-icon-dusk-square.svg')})
 image('Horizon',1260,360,svg('0 0 420 120',graphic('HORIZON')))
 image('Dragonfly',240,210,svg('-40 -30 80 70',graphic('DRAGONFLY')))
-image('Paper',180,180,readFileSync(join(desktop,'packages/ui/src/dusk-paper.svg'),'utf8'))
+// Paper is an iOS background asset, independent of the brand exports.
 for (const pose of ['listen','rest','sniff']) {
   const paths = read('poses/wolf-' + pose + '.svg').replace(/^<svg[^>]*>/,'').split('</svg>')[0]
   const figure = (ink,cut) => svg('-14 -12 128 128', '<g fill="' + ink + '" style="--cut:' + cut + '">' + paths + '</g>' + graphic('POSE_GRASS'))

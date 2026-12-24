@@ -1,6 +1,6 @@
 # Ollupi iOS
 
-Continue your [Ollupi Desktop](https://github.com/0xfakeSpike/ollupi-desktop) conversations on iPhone. Ask Super Agent for an update across workspaces, read streaming replies, and approve actions while you're away from your computer.
+Continue your [Ollupi Desktop](https://github.com/ollupi/ollupi-desktop) conversations on iPhone. Ask Super Agent for an update across workspaces, read streaming replies, and approve actions while you're away from your computer.
 
 [Install on iPhone](#install-on-iphone) · [Try the simulator](#try-the-simulator) · [Connect to your gateway](#connect-to-your-gateway)
 
@@ -25,20 +25,20 @@ Continue your [Ollupi Desktop](https://github.com/0xfakeSpike/ollupi-desktop) co
 
 You need an iPhone running iOS 27 or later, Xcode with the iOS 27 SDK, and access to an [Ollupi gateway](https://github.com/0xfakeSpike/ollupi).
 
-1. [Download the source](https://github.com/0xfakeSpike/ollupi-ios/archive/refs/tags/v1.0.11.zip) and unzip it, or clone this repository.
+1. [Download the source](https://github.com/ollupi/ollupi-ios/archive/refs/tags/v1.0.12.zip) and unzip it, or clone this repository.
 2. Open `Ollupi/Ollupi.xcodeproj` in Xcode. The local `OllupiProtocol` package builds automatically.
 3. Select the **Ollupi** target and choose your development team under **Signing & Capabilities**.
 4. Connect your iPhone, enable Developer Mode if prompted, select the phone as the run destination, and press **⌘R**.
 
 ## Try the simulator
 
-The [v1.0.11 release](https://github.com/0xfakeSpike/ollupi-ios/releases/tag/v1.0.11) includes an arm64 build for the iOS Simulator on Apple Silicon. For a physical iPhone, use the [signed build steps](#install-on-iphone) above.
+The [v1.0.12 release](https://github.com/ollupi/ollupi-ios/releases/tag/v1.0.12) includes an arm64 build for the iOS Simulator on Apple Silicon. For a physical iPhone, use the [signed build steps](#install-on-iphone) above.
 
-Download the [simulator ZIP](https://github.com/0xfakeSpike/ollupi-ios/releases/download/v1.0.11/Ollupi-iOS-1.0.11-arm64-simulator.zip) and [SHA256SUMS](https://github.com/0xfakeSpike/ollupi-ios/releases/download/v1.0.11/SHA256SUMS) into the same folder. Start an iOS 27 simulator in Xcode, then run these commands in that folder.
+Download the [simulator ZIP](https://github.com/ollupi/ollupi-ios/releases/download/v1.0.12/Ollupi-iOS-1.0.12-arm64-simulator.zip) and [SHA256SUMS](https://github.com/ollupi/ollupi-ios/releases/download/v1.0.12/SHA256SUMS) into the same folder. Start an iOS 27 simulator in Xcode, then run these commands in that folder.
 
 ```sh
 shasum -a 256 -c SHA256SUMS &&
-unzip Ollupi-iOS-1.0.11-arm64-simulator.zip &&
+unzip Ollupi-iOS-1.0.12-arm64-simulator.zip &&
 xcrun simctl install booted Ollupi.app &&
 xcrun simctl launch booted ai.ollupi.ios
 ```
@@ -91,7 +91,7 @@ The app combines workspace lists locally. It starts with 20 conversations from t
 
 ## Development
 
-The [SwiftUI app](Ollupi/Ollupi/) uses Swift 6 and the local [OllupiProtocol package](OllupiProtocol/) for WebSocket JSON-RPC. The [protocol schema](contract/protocol.schema.json) matches [Ollupi v0.35.46](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.46).
+The [SwiftUI app](Ollupi/Ollupi/) uses Swift 6 and the local [OllupiProtocol package](OllupiProtocol/) for WebSocket JSON-RPC. The [protocol schema](contract/protocol.schema.json) matches [Ollupi v0.35.50](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.50).
 
 | Area | Entry points |
 | --- | --- |
