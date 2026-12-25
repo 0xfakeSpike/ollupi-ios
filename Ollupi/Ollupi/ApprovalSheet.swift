@@ -37,6 +37,7 @@ struct ApprovalSheet: View {
                         }
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.duskCard, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.duskAccent.opacity(0.24)))
                     }
                     VStack(spacing: 8) {
                         ForEach(decisions, id: \.self) { decision in

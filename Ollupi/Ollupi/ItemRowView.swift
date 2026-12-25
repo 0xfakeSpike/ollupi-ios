@@ -59,15 +59,6 @@ struct ItemRowView: View {
                     .padding(.leading, 42).frame(maxWidth: .infinity, alignment: .trailing)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        Image(systemName: isRadar ? "dot.radiowaves.left.and.right" : "sparkles")
-                            .font(.footnote.weight(.medium)).accessibilityHidden(true)
-                        Text(isRadar ? "Radar" : isAgent ? "Super Agent" : "Ollupi")
-                            .font(.subheadline.weight(.semibold))
-                        Text(item.startedAt, style: .time).font(.caption).foregroundStyle(Color.duskMuted)
-                        Spacer(minLength: 0)
-                        CopyReply(text: text)
-                    }.foregroundStyle(Color.duskInk).padding(.trailing, -10)
                     let parts = text.components(separatedBy: String(repeating: "\u{60}", count: 3))
                     ForEach(parts.indices, id: \.self) { index in
                         if index.isMultiple(of: 2) {
@@ -77,6 +68,14 @@ struct ItemRowView: View {
                             }
                         } else { CodeBlock(source: parts[index]) }
                     }
+                    HStack(spacing: 8) {
+                        Text(item.startedAt, style: .time).font(.caption).monospacedDigit().foregroundStyle(Color.duskMuted)
+                        if isRadar {
+                            Text("Radar").font(.caption.weight(.medium)).foregroundStyle(Color.duskMuted)
+                        }
+                        Spacer(minLength: 0)
+                        CopyReply(text: text)
+                    }.padding(.top, -4).padding(.trailing, -10)
                 }
             }
         }
@@ -198,18 +197,20 @@ private struct ReplyText: View {
     }
     var body: some View {
         let blocks = paragraphs
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             ForEach(blocks.indices, id: \.self) { index in
                 let block = blocks[index]
                 let hashes = block.prefix(while: { $0 == "#" }).count
                 if (1...6).contains(hashes) && block.dropFirst(hashes).first == " " {
                     let parts = block.dropFirst(hashes + 1).split(separator: "\n", maxSplits: 1)
-                    Text(rich(String(parts.first ?? ""))).font(hashes <= 2 ? .title3.bold() : .headline)
-                    if parts.count == 2 { Text(rich(String(parts[1]))) }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(rich(String(parts.first ?? ""))).font(hashes <= 2 ? .title3.weight(.semibold) : .headline)
+                        if parts.count == 2 { Text(rich(String(parts[1]))) }
+                    }
                 } else {
                     Text(rich(block.replacingOccurrences(of: #"(?m)^[-*] "#, with: "•  ", options: .regularExpression)))
                 }
             }
-        }.foregroundStyle(Color.duskText).lineSpacing(4).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+        }.foregroundStyle(Color.duskText).lineSpacing(5).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
     }
 }

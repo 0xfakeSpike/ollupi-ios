@@ -89,6 +89,7 @@ struct ConnectionView: View {
                         Label(message, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.red)
                     }
                     VStack(spacing: 12) {
+                        let ready = busy || (!form.address.isEmpty && !form.token.isEmpty)
                         Button {
                             focused = nil
                             if busy { Task { await controller.disconnect() } } else { connect() }
@@ -97,11 +98,15 @@ struct ConnectionView: View {
                                 if busy { ProgressView().tint(.duskOnInk) }
                                 Text(busy ? "正在连接 · 点击取消" : "连接服务器")
                                 if !busy { Image(systemName: "arrow.right") }
-                            }.font(.headline).foregroundStyle(Color.duskOnInk).frame(maxWidth: .infinity)
+                            }
+                            .font(.headline)
+                            .foregroundStyle(ready ? Color.duskOnInk : Color.duskMuted)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(ready ? Color.duskInk : Color.duskSurface, in: Capsule())
+                            .overlay(Capsule().strokeBorder(ready ? Color.clear : Color.duskLine))
                         }
-                        .buttonStyle(.borderedProminent).tint(.duskInk)
-                        .buttonBorderShape(.capsule).controlSize(.large)
-                        .disabled(!busy && (form.address.isEmpty || form.token.isEmpty))
+                        .buttonStyle(.plain)
+                        .disabled(!ready)
                         Label("连接后，凭据会存入本机钥匙串", systemImage: "lock")
                             .font(.caption).foregroundStyle(Color.duskMuted)
                         if !savedAddress.isEmpty {

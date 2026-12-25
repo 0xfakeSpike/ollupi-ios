@@ -139,53 +139,6 @@ extension UserInputQuestion: @retroactive Identifiable {}
 extension PendingApproval: @retroactive Identifiable {}
 extension PendingUserInput: @retroactive Identifiable {}
 
-// Dusk values mirror ollupi-desktop/packages/ui/src/theme.css.
-extension Color {
-    private static func pair(_ light: Int, _ dark: Int) -> Color {
-        Color(uiColor: UIColor { traits in
-            let rgb = traits.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: CGFloat((rgb >> 16) & 255) / 255,
-                           green: CGFloat((rgb >> 8) & 255) / 255,
-                           blue: CGFloat(rgb & 255) / 255, alpha: 1)
-        })
-    }
-    static let duskCanvas = pair(0xfaf9f7, 0x191821)
-    static let duskCard = pair(0xffffff, 0x262530)
-    static let duskBubble = pair(0xece9f7, 0x38344e)
-    static let duskGround = pair(0xf1ece8, 0x14121c)
-    static let duskSurface = pair(0xefeef1, 0x2c2a37)
-    static let duskText = pair(0x26222f, 0xece8f4)
-    static let duskMuted = pair(0x696477, 0xbdb7cc)
-    static let duskInk = pair(0x494078, 0xd6ccf6)
-    static let duskOnInk = pair(0xf6f3fb, 0x1d1830)
-    static let duskAccent = pair(0xa13c25, 0xf0947b)
-    static let duskRadar = pair(0xefd5df, 0x37273b)
-    static let duskLilac = pair(0xc4b2ec, 0x5c48a0)
-    static let duskPeach = pair(0xf7cdba, 0x8c4646)
-    static let duskBlue = pair(0xbed0ee, 0x30488c)
-}
-
-/// The paper wash belongs behind the workspace drawer and welcome screens.
-/// Reading surfaces stay flat, like the desktop conversation sheet.
-struct DuskGround: View {
-    @Environment(\.colorScheme) private var scheme
-    var body: some View {
-        GeometryReader { geo in
-            let radius = max(geo.size.width, geo.size.height) * 0.52
-            ZStack {
-                Color.duskGround
-                RadialGradient(colors: [.duskLilac.opacity(scheme == .dark ? 0.55 : 0.75), .clear],
-                               center: .bottomLeading, startRadius: 0, endRadius: radius)
-                RadialGradient(colors: [.duskPeach.opacity(scheme == .dark ? 0.4 : 0.7), .clear],
-                               center: .topTrailing, startRadius: 0, endRadius: radius)
-                RadialGradient(colors: [.duskBlue.opacity(scheme == .dark ? 0.45 : 0.65), .clear],
-                               center: .bottomTrailing, startRadius: 0, endRadius: radius * 0.8)
-                Image(decorative: "Paper").resizable(resizingMode: .tile)
-            }
-        }.ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
-    }
-}
-
 struct OllupiMark: View {
     let size: CGFloat
     var body: some View {

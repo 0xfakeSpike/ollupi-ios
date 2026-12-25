@@ -254,29 +254,29 @@ struct Composer: View {
     private var canSend: Bool { ready && !sending && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 27, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         HStack(alignment: .bottom, spacing: 6) {
             TextField(isAgent ? "给 Super Agent 发消息" : "给 Ollupi 发消息", text: $text, axis: .vertical)
                 .focused(focus).foregroundStyle(Color.duskText)
-                .lineLimit(1...5).padding(.leading, 14).padding(.vertical, 11)
-                .frame(minHeight: 44)
+                .lineLimit(1...5).padding(.leading, 14).padding(.vertical, 10)
+                .frame(minHeight: 42)
             Button(action: onSend) {
                 Group {
                     if sending { ProgressView() }
                     else {
                         Image(systemName: "arrow.up").font(.body.weight(.semibold))
                             .foregroundStyle(Color.duskOnInk)
-                            .frame(width: 38, height: 38)
+                            .frame(width: 36, height: 36)
                             .background(Color.duskInk.opacity(canSend ? 1 : 0.38), in: Circle())
                     }
-                }.frame(width: 44, height: 44)
+                }.frame(width: 42, height: 42)
             }
             .accessibilityLabel("发送消息")
             .disabled(!canSend)
         }
-        .padding(5)
+        .padding(4)
         .background(Color.duskCard, in: shape)
-        .overlay(shape.strokeBorder(Color.duskInk.opacity(focus.wrappedValue ? 0.40 : 0.12)))
+        .overlay(shape.strokeBorder(focus.wrappedValue ? Color.duskInk.opacity(0.45) : Color.duskLine))
         .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
         .padding(.horizontal, 16).padding(.vertical, 8)
     }

@@ -38,7 +38,7 @@ struct ThreadListView: View {
                                 .contextMenu {
                                     Button("复制标题", systemImage: "doc.on.doc") { UIPasteboard.general.string = thread.title }
                                 }
-                                if thread.id != threads.last?.id { Divider().padding(.leading, 52) }
+                                if thread.id != threads.last?.id { Divider().padding(.leading, 40) }
                             }
                         }
                     }
@@ -109,22 +109,23 @@ struct ThreadListView: View {
                 Button("取消") { searchOpen = false; query = "" }.frame(minWidth: 44, minHeight: 44)
             } else {
                 Button { workspacesOpen = true } label: {
-                    HStack(spacing: 8) {
-                        Text(name).font(.title2.bold()).lineLimit(1).truncationMode(.middle)
+                    HStack(spacing: 7) {
+                        Text(name).font(.title3.weight(.semibold)).lineLimit(1).truncationMode(.middle)
                             .foregroundStyle(Color.duskText)
-                        Image(systemName: "chevron.down").font(.caption.bold())
-                            .frame(width: 23, height: 23).background(Color.duskSurface, in: Circle())
+                        Image(systemName: "chevron.down").font(.caption2.weight(.bold))
+                            .foregroundStyle(Color.duskMuted)
+                            .frame(width: 22, height: 22).background(Color.duskSurface, in: Circle())
                     }.frame(minHeight: 44).contentShape(Rectangle())
                 }.accessibilityLabel("切换工作区").accessibilityValue(name)
                 Spacer(minLength: 0)
                 Button { searchOpen = true } label: {
-                    Image(systemName: "magnifyingglass").font(.title3.weight(.medium)).frame(width: 44, height: 44)
+                    Image(systemName: "magnifyingglass").font(.body.weight(.medium)).frame(width: 44, height: 44)
                 }.accessibilityLabel("搜索对话")
                 Button(action: create) {
                     Group {
                         if creating { ProgressView().tint(.duskOnInk) }
-                        else { Image(systemName: "square.and.pencil").font(.headline) }
-                    }.foregroundStyle(Color.duskOnInk).frame(width: 42, height: 42)
+                        else { Image(systemName: "square.and.pencil").font(.subheadline.weight(.semibold)) }
+                    }.foregroundStyle(Color.duskOnInk).frame(width: 34, height: 34)
                         .background(Color.duskInk, in: Circle()).frame(width: 44, height: 44)
                 }.accessibilityLabel("新建对话").disabled(!controller.isConnected || creating)
             }
@@ -160,23 +161,32 @@ private struct ThreadRowView: View {
 
     var body: some View {
         let waiting = thread.status != .active && thread.status != .idle
-        let fill: Color = waiting ? .duskPeach : thread.status == .active ? .duskLilac : radar ? .duskRadar : .duskBubble
-        HStack(alignment: .top, spacing: 12) {
-            symbol.font(.body.weight(.medium))
-                .foregroundStyle(waiting ? Color.duskAccent : .duskInk)
-                .frame(width: 40, height: 40)
-                .background(fill.opacity(thread.status == .idle ? 1 : 0.5), in: RoundedRectangle(cornerRadius: 14))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6) {
+        let fill: Color = waiting ? .duskPeach : thread.status == .active ? .duskLilac : radar ? .duskRadar : .duskSurface
+        HStack(alignment: .center, spacing: 12) {
+            if thread.status == .idle && !radar {
+                Circle()
+                    .fill(Color.duskLilac)
+                    .overlay(Circle().strokeBorder(Color.duskInk.opacity(0.18), lineWidth: 1))
+                    .frame(width: 10, height: 10)
+                    .frame(width: 28, height: 28)
+                    .accessibilityHidden(true)
+            } else {
+                symbol.font(.footnote.weight(.semibold))
+                    .foregroundStyle(waiting ? Color.duskAccent : .duskInk)
+                    .frame(width: 28, height: 28)
+                    .background(fill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 4) {
                 Text(thread.title.isEmpty ? "新对话" : thread.title)
-                    .foregroundStyle(Color.duskText).font(.body.weight(.medium))
+                    .foregroundStyle(Color.duskText).font(.body.weight(waiting ? .semibold : .medium))
                     .lineLimit(2).lineSpacing(2).multilineTextAlignment(.leading)
-                HStack(spacing: 7) {
-                    if hasDraft { Text("草稿").foregroundStyle(Color.duskAccent) }
+                HStack(spacing: 6) {
+                    if hasDraft { Text("草稿").fontWeight(.semibold).foregroundStyle(Color.duskAccent) }
                     switch thread.status {
-                    case .waitingOnApproval: Text("待审批").foregroundStyle(Color.duskAccent)
-                    case .waitingOnUserInput: Text("待回答").foregroundStyle(Color.duskAccent)
-                    case .waitingOnClient: Text("等待设备").foregroundStyle(Color.duskAccent)
+                    case .waitingOnApproval: Text("待审批").fontWeight(.semibold).foregroundStyle(Color.duskAccent)
+                    case .waitingOnUserInput: Text("待回答").fontWeight(.semibold).foregroundStyle(Color.duskAccent)
+                    case .waitingOnClient: Text("等待设备").fontWeight(.semibold).foregroundStyle(Color.duskAccent)
                     case .active, .idle: EmptyView()
                     }
                     Text(workspace).truncationMode(.middle)
@@ -186,29 +196,58 @@ private struct ThreadRowView: View {
                 }.font(.footnote).foregroundStyle(Color.duskMuted).lineLimit(1)
             }
         }
-        .padding(.vertical, 14).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
     }
 }
 
 struct ConversationTab: View {
     @Environment(GatewayController.self) private var controller
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
     var body: some View {
         @Bindable var controller = controller
-        NavigationStack(path: $controller.path) {
-            ThreadListView()
-                .navigationDestination(for: String.self) { id in
-                    let current = controller.threadDetail.thread
-                    let title = (current?.id == id ? current?.title : controller.threadList.threads.first { $0.id == id }?.title) ?? ""
-                    ThreadDetailView(threadID: id, detail: controller.threadDetail)
-                        .toolbar(.visible, for: .navigationBar)
-                        .toolbar(.hidden, for: .tabBar)
-                        .navigationTitle(title.isEmpty ? "新对话" : title)
-                        .navigationBarTitleDisplayMode(.inline)
+        Group {
+            if sizeClass == .regular {
+                NavigationSplitView {
+                    ThreadListView()
+                        .navigationSplitViewColumnWidth(min: 300, ideal: 340, max: 420)
+                } detail: {
+                    if let id = controller.path.last {
+                        detailView(for: id)
+                    } else {
+                        ContentUnavailableView {
+                            Image(decorative: "Wolf-rest")
+                                .resizable().scaledToFit().frame(width: 96, height: 96)
+                            Text("选择一个对话").font(.title3.weight(.semibold))
+                        } description: {
+                            Text("从左侧列表打开对话，或点击右上角新建。")
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(Color.duskCanvas.ignoresSafeArea())
+                    }
                 }
+            } else {
+                NavigationStack(path: $controller.path) {
+                    ThreadListView()
+                        .navigationDestination(for: String.self) { id in
+                            detailView(for: id)
+                                .toolbar(.hidden, for: .tabBar)
+                        }
+                }
+            }
         }
         .onChange(of: controller.path) { _, path in
             if path.isEmpty { controller.threadDetail.reset() }
         }
+    }
+
+    private func detailView(for id: String) -> some View {
+        let current = controller.threadDetail.thread
+        let title = (current?.id == id ? current?.title : controller.threadList.threads.first { $0.id == id }?.title) ?? ""
+        return ThreadDetailView(threadID: id, detail: controller.threadDetail)
+            .toolbar(.visible, for: .navigationBar)
+            .navigationTitle(title.isEmpty ? "新对话" : title)
+            .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -310,6 +349,15 @@ struct AgentHome: View {
     private var welcome: some View {
         @Bindable var controller = controller
         return VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                OllupiMark(size: 26)
+                Text("Super Agent").font(.headline).foregroundStyle(Color.duskText)
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: 500)
+            .padding(.horizontal, 20)
+            .padding(.top, 6)
+            .frame(minHeight: 44)
             ScrollView {
                 VStack(spacing: 28) {
                     VStack(spacing: 10) {
@@ -331,8 +379,8 @@ struct AgentHome: View {
                         suggestion("安排接下来的工作", "calendar")
                     }
                     .padding(.horizontal, 16).padding(.vertical, 4)
-                    .background(Color.duskCard, in: RoundedRectangle(cornerRadius: 22))
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.duskInk.opacity(0.06)))
+                    .background(Color.duskCard, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.duskLine))
                 }
                 .frame(maxWidth: 500).padding(.horizontal, 22).padding(.vertical, 24)
                 .frame(maxWidth: .infinity)
@@ -351,10 +399,12 @@ struct AgentHome: View {
             }
             Composer(isAgent: true, focus: $focused, text: $controller.agentDraft, sending: controller.startingAgent, ready: controller.isConnected) {
                 Task { _ = await controller.sendToAgent() }
-            }.disabled(controller.startingAgent)
+            }
+            .disabled(controller.startingAgent)
+            .padding(.bottom, 10)
         }.background {
             Color.duskCanvas.ignoresSafeArea()
-            DuskGround().opacity(0.46)
+            DuskGround().opacity(0.6)
         }
     }
 
