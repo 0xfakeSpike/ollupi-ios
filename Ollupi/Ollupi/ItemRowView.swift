@@ -1,4 +1,5 @@
 import SwiftUI
+import AVKit
 import OllupiProtocol
 
 /// Renders one item row; the store has already merged delta text into
@@ -6,6 +7,7 @@ import OllupiProtocol
 struct ItemRowView: View {
     let item: ItemRow
     let isAgent: Bool
+    var workspaceID: String? = nil
 
     var body: some View {
         Group {
@@ -67,7 +69,7 @@ struct ItemRowView: View {
                         if index.isMultiple(of: 2) {
                             let body = parts[index].trimmingCharacters(in: .newlines)
                             if !body.isEmpty {
-                                ReplyText(text: body)
+                                ReplyText(text: body, workspaceID: workspaceID)
                             }
                         } else {
                             CodeBlock(source: parts[index])
@@ -225,6 +227,156 @@ struct ActivityFoldRow: View {
     }
 }
 
+private struct WorkspaceMediaView: View {
+    @Environment(GatewayController.self) private var controller
+    let alt: String
+    let source: String
+    let workspaceID: String?
+
+    @State private var loadedImage: UIImage?
+    @State private var videoPlayer: AVPlayer?
+    @State private var failed = false
+    @State private var expanded = false
+
+    private var isRemoteURL: Bool {
+        let lower = source.lowercased()
+        return lower.hasPrefix("https://") || lower.hasPrefix("http://")
+    }
+
+    private var isVideo: Bool {
+        let clean = source.components(separatedBy: CharacterSet(charactersIn: "?#")).first?.lowercased() ?? source.lowercased()
+        return [".mp4", ".m4v", ".webm", ".mov"].contains { clean.hasSuffix($0) }
+    }
+
+    private var labelText: String {
+        alt.isEmpty ? (URL(string: source)?.lastPathComponent ?? source) : alt
+    }
+
+    var body: some View {
+        Group {
+            if isRemoteURL, let url = URL(string: source) {
+                if isVideo {
+                    if let player = videoPlayer {
+                        VideoPlayer(player: player)
+                            .frame(height: 220)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    } else {
+                        placeholder
+                            .onAppear { videoPlayer = AVPlayer(url: url) }
+                    }
+                } else {
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxHeight: 280)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        case .failure:
+                            failureView
+                        default:
+                            placeholder
+                        }
+                    }
+                }
+            } else if let loadedImage {
+                Button {
+                    expanded = true
+                } label: {
+                    Image(uiImage: loadedImage)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxHeight: 280)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .sheet(isPresented: $expanded) {
+                    NavigationStack {
+                        ScrollView([.horizontal, .vertical]) {
+                            Image(uiImage: loadedImage)
+                                .resizable()
+                                .scaledToFit()
+                                .padding()
+                        }
+                        .background(Color.duskGround)
+                        .navigationTitle(labelText)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("完成") { expanded = false }
+                            }
+                        }
+                    }
+                }
+            } else if let videoPlayer {
+                VideoPlayer(player: videoPlayer)
+                    .frame(height: 220)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else if failed {
+                failureView
+            } else {
+                placeholder
+            }
+        }
+        .task(id: "\(workspaceID ?? "")|\(source)") {
+            guard !isRemoteURL else { return }
+            await loadWorkspaceMedia()
+        }
+    }
+
+    private var placeholder: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text(labelText)
+                .font(.caption)
+                .foregroundStyle(Color.duskMuted)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private var failureView: some View {
+        Label(labelText, systemImage: isVideo ? "video.slash" : "photo")
+            .font(.caption)
+            .foregroundStyle(Color.duskMuted)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private func loadWorkspaceMedia() async {
+        guard let workspaceID,
+              let request = controller.workspaceFileRequest(workspaceID: workspaceID, path: source),
+              let url = request.url
+        else {
+            failed = true
+            return
+        }
+        if isVideo {
+            let auth = request.value(forHTTPHeaderField: "Authorization")
+            let options: [String: Any] = auth.map { ["AVURLAssetHTTPHeaderFieldsKey": ["Authorization": $0]] } ?? [:]
+            let asset = AVURLAsset(url: url, options: options)
+            videoPlayer = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+            return
+        }
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                  let image = UIImage(data: data)
+            else {
+                failed = true
+                return
+            }
+            loadedImage = image
+        } catch {
+            failed = true
+        }
+    }
+}
+
 private struct AgentReportRow: View {
     let item: ItemRow
     @State private var expanded = false
@@ -342,6 +494,7 @@ private struct CopyReply: View {
 
 private struct ReplyText: View {
     let text: String
+    var workspaceID: String? = nil
 
     @ScaledMetric(relativeTo: .subheadline) private var bodySize: CGFloat = 15
     @ScaledMetric(relativeTo: .subheadline) private var codeSize: CGFloat = 13
@@ -357,7 +510,17 @@ private struct ReplyText: View {
         case orderedItem(number: String, text: String)
         case quote(String)
         case rule
+        case media(alt: String, source: String)
         case table(headers: [String], rows: [[String]])
+    }
+
+    private func parseStandaloneMedia(_ line: String) -> (alt: String, source: String)? {
+        guard line.hasPrefix("!["), line.hasSuffix(")") else { return nil }
+        guard let mid = line.range(of: "](") else { return nil }
+        let alt = String(line[line.index(line.startIndex, offsetBy: 2)..<mid.lowerBound])
+        let rawSrc = String(line[mid.upperBound..<line.index(before: line.endIndex)]).trimmingCharacters(in: .whitespaces)
+        guard !rawSrc.isEmpty else { return nil }
+        return (alt, rawSrc)
     }
 
     private func rich(_ source: String, size: CGFloat, baseWeight: Font.Weight = .regular) -> AttributedString {
@@ -450,6 +613,14 @@ private struct ReplyText: View {
                 flushParagraph()
                 flushQuote()
                 blocks.append(.rule)
+                i += 1
+                continue
+            }
+
+            if let media = parseStandaloneMedia(trimmed) {
+                flushParagraph()
+                flushQuote()
+                blocks.append(.media(alt: media.alt, source: media.source))
                 i += 1
                 continue
             }
@@ -564,6 +735,8 @@ private struct ReplyText: View {
                 .font(.system(size: bodySize))
                 .lineSpacing(4.2)
                 .foregroundStyle(Color.duskText)
+        case .media(let alt, let source):
+            WorkspaceMediaView(alt: alt, source: source, workspaceID: workspaceID)
         case .unorderedItem(let content):
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text("•")

@@ -42,7 +42,7 @@ extension Color {
     static let duskBubble = theme(0xebe7f0, 0x282438)
     static let duskGround = theme(0xebe8f0, 0x111019)
     static let duskSurface = theme(0xece8ef, 0x232030)
-    static let duskLine = theme(0x26222f, 0xece8f4, lightAlpha: 0.085, darkAlpha: 0.09, highLightAlpha: 0.22, highDarkAlpha: 0.24)
+    static let duskLine = theme(0x26222f, 0xece8f4, lightAlpha: 0.085, darkAlpha: 0.15, highLightAlpha: 0.22, highDarkAlpha: 0.28)
     static let duskText = theme(0x26222f, 0xece8f4, highLight: 0x16131c, highDark: 0xffffff)
     static let duskMuted = theme(0x504a5b, 0xb6b0c4, highLight: 0x342f3d, highDark: 0xd8d2e6)
     static let duskInk = theme(0x3d3768, 0xd6ccf6, highLight: 0x26204d, highDark: 0xe9e3ff)
@@ -78,20 +78,22 @@ struct DuskGround: View {
 /// Floating glass capsule chrome matching native iOS restraint.
 /// Paired with `EdgeFadeMask` so scrolled text never clashes behind pills.
 struct GlassChromeModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
     var cornerRadius: CGFloat? = nil
 
     func body(content: Content) -> some View {
+        let shadowOpacity = scheme == .dark ? 0.28 : 0.06
         if let cornerRadius {
             let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             content
                 .background(.ultraThinMaterial, in: shape)
                 .overlay(shape.strokeBorder(Color.duskLine, lineWidth: 0.8))
-                .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
+                .shadow(color: .black.opacity(shadowOpacity), radius: 10, y: 3)
         } else {
             content
                 .background(.ultraThinMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(Color.duskLine, lineWidth: 0.8))
-                .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
+                .shadow(color: .black.opacity(shadowOpacity), radius: 10, y: 3)
         }
     }
 }

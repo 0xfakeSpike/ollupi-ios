@@ -253,7 +253,7 @@ struct ThreadDetailView: View {
                 HStack(spacing: 5) {
                     if detail === controller.agentDetail {
                         Text(missing ? "模型不可用" : name).lineLimit(1).truncationMode(.middle)
-                        Image(systemName: "chevron.down").font(.caption2.weight(.bold))
+                        Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
                     } else {
                         Image(systemName: missing ? "exclamationmark.triangle" : "slider.horizontal.3")
                             .font(.body.weight(.medium))
@@ -282,7 +282,7 @@ struct ThreadDetailView: View {
                         switch entry {
                         case .message(let item):
                             if !pinned.contains(item.id) {
-                                ItemRowView(item: item, isAgent: isAgent)
+                                ItemRowView(item: item, isAgent: isAgent, workspaceID: detail.thread?.workspaceId)
                             }
                         case .activity(let slice):
                             ActivityFoldRow(items: Array(slice))

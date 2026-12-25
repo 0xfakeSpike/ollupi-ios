@@ -65,6 +65,29 @@ final class GatewayController {
     private var profile: ConnectionSettings?
     private var retryTask: Task<Void,Never>?
 
+    /// Builds an authenticated HTTP request for a workspace file (image/video/PDF).
+    func workspaceFileRequest(workspaceID: String, path: String) -> URLRequest? {
+        guard let profile, !profile.token.isEmpty,
+              let wsURL = try? gatewayWebSocketURL(from: profile.address),
+              var components = URLComponents(url: wsURL, resolvingAgainstBaseURL: false)
+        else { return nil }
+        components.scheme = (components.scheme == "wss") ? "https" : "http"
+        let trimmed = path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let encodedPath = trimmed
+            .split(separator: "/", omittingEmptySubsequences: true)
+            .map { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? String($0) }
+            .joined(separator: "/")
+        guard !encodedPath.isEmpty else { return nil }
+        let encodedWS = workspaceID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? workspaceID
+        components.percentEncodedPath = "/workspaces/\(encodedWS)/files/\(encodedPath)"
+        components.query = nil
+        components.fragment = nil
+        guard let url = components.url else { return nil }
+        var req = URLRequest(url: url)
+        req.setValue("Bearer \(profile.token)", forHTTPHeaderField: "Authorization")
+        return req
+    }
+
     private func log(_ event: String) {
         let time = Date().formatted(date: .omitted, time: .standard)
         timeline = Array((["\(time)  \(event)"] + timeline).prefix(30))
