@@ -5,7 +5,7 @@ public enum Contract {
     /// sha256 of the protocol schema this build was generated from. The
     /// server reports its own during `initialize`; a mismatch means the two
     /// sides disagree and the UI should warn.
-    public static let protocolSHA256 = "7cee04ef75e38732516b8b4b7cbe1dddbbe722f8f4e2120998198a74c637a7a7"
+    public static let protocolSHA256 = "1bf36b5e30121d824f09d94b98c1a40afacb40f9d07f4772cea67167c4c8053c"
 
     /// Subprotocol the token rides on: the WebSocket is opened with
     /// `["ollupi.token", <token>]`.

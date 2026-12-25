@@ -26,18 +26,6 @@ private func row(_ n: Int, _ type: ItemKind, _ turn: String = "a", _ status: Ite
     #expect(ConversationEntry.timeline([]).isEmpty)
 }
 
-@Test func radarRequiresProvenanceAndValidLink() {
-    var post = row(1,.userMessage)
-    post.text = "prompt\n" + #"{"post":{"author":"demo","id":"123","text":"example","photos":3},"match":"reason"}"#
-    #expect(RadarSource.read(post) == nil)
-    post.fromRadar = true
-    #expect(RadarSource.read(post)?.url?.absoluteString == "https://x.com/demo/status/123")
-    post.text = post.text?.replacingOccurrences(of: "demo", with: "path/else")
-    #expect(RadarSource.read(post)?.url == nil)
-    post.text = "legacy"
-    #expect(RadarSource.read(post) == nil)
-}
-
 @Test func keepRequestsVisibleUntilResolved() {
     var approval = row(2, .toolCall, "a", .pending)
     approval.approval = Approval(approvalId: "approval", askedAt: Date(), availableDecisions: [])

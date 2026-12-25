@@ -93,27 +93,3 @@ public enum ConversationEntry: Identifiable, Sendable {
         return result
     }
 }
-
-/// Gateway Radar handoffs end in a single JSON line. Keep the original message
-/// accessible even when newer gateways send a different envelope.
-public struct RadarSource: Decodable, Sendable {
-    public struct Post: Decodable, Sendable {
-        public let id: String
-        public let author: String
-        public let text: String
-        public let photos: Int?
-    }
-    public let post: Post
-    public let match: String?
-    public var url: URL? {
-        guard post.id.range(of: #"^[0-9]{1,24}$"#, options: .regularExpression) != nil,
-              post.author.range(of: #"^[A-Za-z0-9_]{1,15}$"#, options: .regularExpression) != nil else { return nil }
-        return URL(string: "https://x.com/\(post.author)/status/\(post.id)")
-    }
-
-    public static func read(_ item: ItemRow) -> Self? {
-        guard item.fromRadar == true, item.type == .userMessage,
-              let line = item.text?.split(separator: "\n").last else { return nil }
-        return try? JSONDecoder().decode(Self.self, from: Data(line.utf8))
-    }
-}

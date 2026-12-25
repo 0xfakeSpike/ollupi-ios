@@ -3,7 +3,7 @@
 //   swift run -c release OllupiProtocolCodegen \
 //     contract/protocol.schema.json Sources/OllupiProtocol/Generated/Generated.swift
 //
-// Contract sha256: 7cee04ef75e38732516b8b4b7cbe1dddbbe722f8f4e2120998198a74c637a7a7
+// Contract sha256: 1bf36b5e30121d824f09d94b98c1a40afacb40f9d07f4772cea67167c4c8053c
 
 import Foundation
 
@@ -15,7 +15,6 @@ public enum AgentRole: String, Codable, Hashable, Sendable, CaseIterable {
     case exploreSubAgent = "explore-sub-agent"
     case verifySubAgent = "verify-sub-agent"
     case hubMainAgent = "hub-main-agent"
-    case radarMainAgent = "radar-main-agent"
 }
 
 // swift-mark: Annotations
@@ -933,21 +932,6 @@ public enum Decision: String, Codable, Hashable, Sendable, CaseIterable {
     case decline
 }
 
-// swift-mark: Decisions
-public struct Decisions: Codable, Hashable, Sendable {
-    public var items: [RadarDecision]
-
-    public init(
-        items: [RadarDecision]
-    ) {
-        self.items = items
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case items
-    }
-}
-
 // swift-mark: DeltaNotification
 public struct DeltaNotification: Codable, Hashable, Sendable {
     public var delta: String
@@ -1626,6 +1610,7 @@ public struct Grep: Codable, Hashable, Sendable {
     public var files_only: Bool?
     public var ignore_case: Bool?
     public var include: String?
+    public var literal: Bool?
     public var path: String?
     public var pattern: String
 
@@ -1634,6 +1619,7 @@ public struct Grep: Codable, Hashable, Sendable {
         files_only: Bool? = nil,
         ignore_case: Bool? = nil,
         include: String? = nil,
+        literal: Bool? = nil,
         path: String? = nil,
         pattern: String
     ) {
@@ -1641,6 +1627,7 @@ public struct Grep: Codable, Hashable, Sendable {
         self.files_only = files_only
         self.ignore_case = ignore_case
         self.include = include
+        self.literal = literal
         self.path = path
         self.pattern = pattern
     }
@@ -1650,6 +1637,7 @@ public struct Grep: Codable, Hashable, Sendable {
         case files_only
         case ignore_case
         case include
+        case literal
         case path
         case pattern
     }
@@ -2292,7 +2280,6 @@ public struct ItemRow: Codable, Hashable, Sendable {
     public var completedAt: JSONValue?
     public var contextStats: ContextStats?
     public var error: String?
-    public var fromRadar: Bool?
     public var id: String
     public var input: Input?
     public var launchItemId: String?
@@ -2323,7 +2310,6 @@ public struct ItemRow: Codable, Hashable, Sendable {
         completedAt: JSONValue? = nil,
         contextStats: ContextStats? = nil,
         error: String? = nil,
-        fromRadar: Bool? = nil,
         id: String,
         input: Input? = nil,
         launchItemId: String? = nil,
@@ -2353,7 +2339,6 @@ public struct ItemRow: Codable, Hashable, Sendable {
         self.completedAt = completedAt
         self.contextStats = contextStats
         self.error = error
-        self.fromRadar = fromRadar
         self.id = id
         self.input = input
         self.launchItemId = launchItemId
@@ -2385,7 +2370,6 @@ public struct ItemRow: Codable, Hashable, Sendable {
         case completedAt
         case contextStats
         case error
-        case fromRadar
         case id
         case input
         case launchItemId
@@ -3409,21 +3393,6 @@ public enum PreviewKind: String, Codable, Hashable, Sendable, CaseIterable {
     case binary
 }
 
-// swift-mark: Projects
-public struct Projects: Codable, Hashable, Sendable {
-    public var workspace: String?
-
-    public init(
-        workspace: String? = nil
-    ) {
-        self.workspace = workspace
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case workspace
-    }
-}
-
 // swift-mark: ProviderModel
 public struct ProviderModel: Codable, Hashable, Sendable {
     public var calls: Int?
@@ -3455,186 +3424,29 @@ public struct ProviderModel: Codable, Hashable, Sendable {
     }
 }
 
-// swift-mark: RadarDecision
-public struct RadarDecision: Codable, Hashable, Sendable {
-    public var id: String
-    public var reason: String
-    public var workspaces: [String]
-
-    public init(
-        id: String,
-        reason: String,
-        workspaces: [String]
-    ) {
-        self.id = id
-        self.reason = reason
-        self.workspaces = workspaces
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case id
-        case reason
-        case workspaces
-    }
-}
-
-// swift-mark: RadarItem
-public struct RadarItem: Codable, Hashable, Sendable {
-    public var post: RadarPost
-    public var reason: String?
-    public var seenAt: Int
-    public var targets: [RadarTarget]?
-
-    public init(
-        post: RadarPost,
-        reason: String? = nil,
-        seenAt: Int,
-        targets: [RadarTarget]? = nil
-    ) {
-        self.post = post
-        self.reason = reason
-        self.seenAt = seenAt
-        self.targets = targets
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case post
-        case reason
-        case seenAt
-        case targets
-    }
-}
-
-// swift-mark: RadarLogResult
-public struct RadarLogResult: Codable, Hashable, Sendable {
-    public var connection: String
-    public var items: [RadarItem]
-
-    public init(
-        connection: String,
-        items: [RadarItem]
-    ) {
-        self.connection = connection
-        self.items = items
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case connection
-        case items
-    }
-}
-
-// swift-mark: RadarPost
-public struct RadarPost: Codable, Hashable, Sendable {
-    public var author: String
-    public var id: String
-    public var photos: Int?
-    public var published: String?
-    public var text: String
-
-    public init(
-        author: String,
-        id: String,
-        photos: Int? = nil,
-        published: String? = nil,
-        text: String
-    ) {
-        self.author = author
-        self.id = id
-        self.photos = photos
-        self.published = published
-        self.text = text
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case author
-        case id
-        case photos
-        case published
-        case text
-    }
-}
-
-// swift-mark: RadarRouteParams
-public struct RadarRouteParams: Codable, Hashable, Sendable {
-    public var postId: String
-    public var threadId: String
-    public var workspaceId: String
-
-    public init(
-        postId: String,
-        threadId: String,
-        workspaceId: String
-    ) {
-        self.postId = postId
-        self.threadId = threadId
-        self.workspaceId = workspaceId
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case postId
-        case threadId
-        case workspaceId
-    }
-}
-
-// swift-mark: RadarRouteResult
-public struct RadarRouteResult: Codable, Hashable, Sendable {
-    public var targets: [RadarTarget]
-
-    public init(
-        targets: [RadarTarget]
-    ) {
-        self.targets = targets
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case targets
-    }
-}
-
-// swift-mark: RadarTarget
-public struct RadarTarget: Codable, Hashable, Sendable {
-    public var reason: String
-    public var threadId: String
-    public var workspaceId: String
-
-    public init(
-        reason: String,
-        threadId: String,
-        workspaceId: String
-    ) {
-        self.reason = reason
-        self.threadId = threadId
-        self.workspaceId = workspaceId
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case reason
-        case threadId
-        case workspaceId
-    }
-}
-
 // swift-mark: ReadFile
 public struct ReadFile: Codable, Hashable, Sendable {
     public var limit: Int?
     public var offset: Int?
+    public var pages: [Int]?
     public var path: String
 
     public init(
         limit: Int? = nil,
         offset: Int? = nil,
+        pages: [Int]? = nil,
         path: String
     ) {
         self.limit = limit
         self.offset = offset
+        self.pages = pages
         self.path = path
     }
 
     private enum CodingKeys: String, CodingKey {
         case limit
         case offset
+        case pages
         case path
     }
 }
@@ -3644,45 +3456,61 @@ public struct ReadFileOutput: Codable, Hashable, Sendable {
     public var binary: Bool?
     public var endLine: Int?
     public var mimeType: String?
+    public var pageCount: Int?
+    public var pages: [Int]?
     public var path: String
+    public var preview: String?
     public var size: Int
     public var startLine: Int?
     public var text: String?
     public var totalLines: Int
     public var totalLinesAtLeast: Bool?
+    public var version: String?
 
     public init(
         binary: Bool? = nil,
         endLine: Int? = nil,
         mimeType: String? = nil,
+        pageCount: Int? = nil,
+        pages: [Int]? = nil,
         path: String,
+        preview: String? = nil,
         size: Int,
         startLine: Int? = nil,
         text: String? = nil,
         totalLines: Int,
-        totalLinesAtLeast: Bool? = nil
+        totalLinesAtLeast: Bool? = nil,
+        version: String? = nil
     ) {
         self.binary = binary
         self.endLine = endLine
         self.mimeType = mimeType
+        self.pageCount = pageCount
+        self.pages = pages
         self.path = path
+        self.preview = preview
         self.size = size
         self.startLine = startLine
         self.text = text
         self.totalLines = totalLines
         self.totalLinesAtLeast = totalLinesAtLeast
+        self.version = version
     }
 
     private enum CodingKeys: String, CodingKey {
         case binary
         case endLine
         case mimeType
+        case pageCount
+        case pages
         case path
+        case preview
         case size
         case startLine
         case text
         case totalLines
         case totalLinesAtLeast
+        case version
     }
 }
 
@@ -4087,21 +3915,25 @@ public struct SkillFields: Codable, Hashable, Sendable {
 
 // swift-mark: SkillFile
 public struct SkillFile: Codable, Hashable, Sendable {
+    public var data: String?
     public var executable: Bool?
     public var path: String
-    public var text: String
+    public var text: String?
 
     public init(
+        data: String? = nil,
         executable: Bool? = nil,
         path: String,
-        text: String
+        text: String? = nil
     ) {
+        self.data = data
         self.executable = executable
         self.path = path
         self.text = text
     }
 
     private enum CodingKeys: String, CodingKey {
+        case data
         case executable
         case path
         case text
@@ -6085,7 +5917,6 @@ public enum WorkspaceKind: String, Codable, Hashable, Sendable, CaseIterable {
     case project
     case hub
     case scratch
-    case radar
 }
 
 // swift-mark: WorkspaceLinkRepositoryParams
@@ -6376,8 +6207,6 @@ public enum MethodsName {
     public static let modelList = "model/list"
     public static let presenceRecord = "presence/record"
     public static let presenceSummary = "presence/summary"
-    public static let radarLog = "radar/log"
-    public static let radarRoute = "radar/route"
     public static let search = "search"
     public static let settingsRead = "settings/read"
     public static let settingsUpdate = "settings/update"
@@ -6426,7 +6255,6 @@ public enum MethodsName {
     public static let workspaceResolve = "workspace/resolve"
     public static let workspaceStage = "workspace/stage"
     public static let workspaceStartHub = "workspace/startHub"
-    public static let workspaceStartRadar = "workspace/startRadar"
     public static let workspaceStatFile = "workspace/statFile"
     public static let workspaceUnstage = "workspace/unstage"
     public static let workspaceUpdateInstructions = "workspace/updateInstructions"

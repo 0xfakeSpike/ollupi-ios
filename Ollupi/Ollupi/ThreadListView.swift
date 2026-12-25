@@ -223,8 +223,6 @@ private struct ThreadRowView: View {
     let showWorkspace: Bool
     let hasDraft: Bool
 
-    private var radar: Bool { thread.role == .radarMainAgent || thread.title.hasPrefix("Radar · @") }
-
     @ViewBuilder private var symbol: some View {
         switch thread.status {
         case .waitingOnApproval: Image(systemName: "hand.raised.fill")
@@ -232,9 +230,7 @@ private struct ThreadRowView: View {
         case .waitingOnClient: Image(systemName: "desktopcomputer")
         case .active: Image(systemName: "waveform")
         case .idle:
-            if radar {
-                Image(systemName: "dot.radiowaves.left.and.right")
-            } else if let initial = workspace.first {
+            if let initial = workspace.first {
                 Text(String(initial).uppercased()).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
             } else {
                 Image(systemName: "bubble.left")
@@ -244,9 +240,9 @@ private struct ThreadRowView: View {
 
     var body: some View {
         let waiting = thread.status != .active && thread.status != .idle
-        let fill: Color = waiting ? .duskPeach : thread.status == .active ? .duskLilac : radar ? .duskRadar : .duskSurface
+        let fill: Color = waiting ? .duskPeach : thread.status == .active ? .duskLilac : .duskSurface
         HStack(alignment: .center, spacing: 12) {
-            if thread.status == .idle && !radar {
+            if thread.status == .idle {
                 Circle()
                     .fill(Color.duskLilac)
                     .overlay(Circle().strokeBorder(Color.duskInk.opacity(0.18), lineWidth: 1))
@@ -367,8 +363,7 @@ private struct WorkspacePicker: View {
                 Section {
                     workspaceButton(nil, "全部对话", icon: "square.grid.2x2")
                     ForEach(matches) { workspace in
-                        workspaceButton(workspace.id, workspace.name,
-                                        icon: workspace.kind == .radar ? "dot.radiowaves.left.and.right" : "folder")
+                        workspaceButton(workspace.id, workspace.name, icon: "folder")
                     }
                     if list.phase == .workspaces { SyncHint("正在加载工作区…") }
                     if let error = list.error, list.workspaces.isEmpty {

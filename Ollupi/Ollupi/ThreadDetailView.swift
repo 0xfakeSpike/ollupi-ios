@@ -20,10 +20,6 @@ struct ThreadDetailView: View {
         threadID == GatewayController.draftThreadID
     }
 
-    private var isRadar: Bool {
-        !isDraft && detail.thread?.role == .radarMainAgent
-    }
-
     private var isAgent: Bool {
         if detail === controller.agentDetail { return true }
         guard !isDraft, let thread = detail.thread else { return false }
@@ -286,7 +282,7 @@ struct ThreadDetailView: View {
                         switch entry {
                         case .message(let item):
                             if !pinned.contains(item.id) {
-                                ItemRowView(item: item, isAgent: isAgent, isRadar: isRadar)
+                                ItemRowView(item: item, isAgent: isAgent)
                             }
                         case .activity(let slice):
                             ActivityFoldRow(items: Array(slice))

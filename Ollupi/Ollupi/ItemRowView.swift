@@ -6,21 +6,16 @@ import OllupiProtocol
 struct ItemRowView: View {
     let item: ItemRow
     let isAgent: Bool
-    var isRadar = false
 
     var body: some View {
         Group {
             switch item.type {
             case .userMessage:
-                if item.fromRadar == true {
-                    RadarCard(item: item)
-                } else {
-                    VStack(alignment: .trailing, spacing: 6) {
-                        if item.sentByThreadId != nil {
-                            Label("Super Agent 代你发来", systemImage: "sparkles").font(.caption).foregroundStyle(Color.duskInk)
-                        }
-                        bubble(text: item.text ?? "", isUser: true)
+                VStack(alignment: .trailing, spacing: 6) {
+                    if item.sentByThreadId != nil {
+                        Label("Super Agent 代你发来", systemImage: "sparkles").font(.caption).foregroundStyle(Color.duskInk)
                     }
+                    bubble(text: item.text ?? "", isUser: true)
                 }
             case .agentMessage:
                 bubble(text: item.text ?? "", isUser: false)
@@ -83,11 +78,6 @@ struct ItemRowView: View {
                             .font(.caption2)
                             .monospacedDigit()
                             .foregroundStyle(Color.duskMuted.opacity(0.8))
-                        if isRadar {
-                            Text("Radar")
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(Color.duskMuted.opacity(0.8))
-                        }
                         Spacer(minLength: 0)
                         CopyReply(text: text)
                     }
@@ -327,50 +317,6 @@ private struct CodeBlock: View {
         }
         .background(Color.duskSurface, in: shape)
         .overlay(shape.strokeBorder(Color.duskLine, lineWidth: 1))
-    }
-}
-
-private struct RadarCard: View {
-    let item: ItemRow
-    @State private var expanded = false
-    var body: some View {
-        let source = RadarSource.read(item)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 7) {
-                Label("Radar", systemImage: "dot.radiowaves.left.and.right").fontWeight(.semibold)
-                if let post = source?.post {
-                    Text("@\(post.author)").lineLimit(1).foregroundStyle(Color.duskMuted)
-                    if let n = post.photos, n > 0 {
-                        Label("\(n)", systemImage: "photo").foregroundStyle(Color.duskMuted)
-                    }
-                }
-                Spacer(minLength: 0)
-                if let url = source?.url {
-                    Link(destination: url) {
-                        Label("原帖", systemImage: "arrow.up.right").frame(minHeight: 40)
-                    }
-                }
-            }.font(.subheadline).foregroundStyle(Color.duskInk)
-            Text(source?.post.text ?? item.text ?? "Radar 线索").foregroundStyle(Color.duskText).lineSpacing(3)
-                .lineLimit(expanded ? nil : 3).textSelection(.enabled)
-            if expanded {
-                if let reason = source?.match, !reason.isEmpty {
-                    Text(reason).font(.subheadline).foregroundStyle(.secondary).textSelection(.enabled)
-                }
-                if source != nil {
-                    DisclosureGroup("派发原文") {
-                        Text(item.text ?? "").font(.footnote).textSelection(.enabled)
-                    }.font(.footnote)
-                }
-            }
-            Button {
-                expanded.toggle()
-            } label: {
-                Label(expanded ? "收起" : "查看线索", systemImage: expanded ? "chevron.up" : "chevron.down")
-                    .font(.footnote.weight(.medium)).frame(minHeight: 36)
-            }
-        }.padding(.horizontal, 15).padding(.vertical, 5)
-            .background(Color.duskRadar.opacity(0.55), in: RoundedRectangle(cornerRadius: 18))
     }
 }
 
