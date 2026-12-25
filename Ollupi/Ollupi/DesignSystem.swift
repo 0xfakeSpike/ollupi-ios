@@ -52,14 +52,69 @@ struct DuskGround: View {
                 ? [Color(red: 0x17 / 255, green: 0x15 / 255, blue: 0x22 / 255),
                    Color(red: 0x12 / 255, green: 0x11 / 255, blue: 0x1b / 255),
                    Color(red: 0x1c / 255, green: 0x19 / 255, blue: 0x2b / 255)]
-                : [Color(red: 0xf3 / 255, green: 0xef / 255, blue: 0xf2 / 255),
-                   Color(red: 0xeb / 255, green: 0xe8 / 255, blue: 0xf1 / 255),
-                   Color(red: 0xe3 / 255, green: 0xe0 / 255, blue: 0xee / 255)],
+                : [Color(red: 0xf6 / 255, green: 0xf4 / 255, blue: 0xf7 / 255),
+                   Color(red: 0xf1 / 255, green: 0xee / 255, blue: 0xf4 / 255),
+                   Color(red: 0xeb / 255, green: 0xe8 / 255, blue: 0xf2 / 255)],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// Floating glass capsule chrome matching native iOS restraint.
+/// Paired with `EdgeFadeMask` so scrolled text never clashes behind pills.
+struct GlassChromeModifier: ViewModifier {
+    var cornerRadius: CGFloat? = nil
+
+    func body(content: Content) -> some View {
+        if let cornerRadius {
+            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.strokeBorder(Color.duskLine, lineWidth: 0.8))
+                .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
+        } else {
+            content
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.duskLine, lineWidth: 0.8))
+                .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
+        }
+    }
+}
+
+extension View {
+    func duskGlassChrome(cornerRadius: CGFloat? = nil) -> some View {
+        modifier(GlassChromeModifier(cornerRadius: cornerRadius))
+    }
+}
+
+/// Soft vertical gradient wash behind floating top/bottom toolbars
+/// so scrolling content fades cleanly instead of tangling with icons.
+struct TopFadeWash: View {
+    var height: CGFloat = 28
+    var body: some View {
+        LinearGradient(
+            colors: [Color.duskCanvas, Color.duskCanvas.opacity(0.92), Color.duskCanvas.opacity(0)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: height)
+        .allowsHitTesting(false)
+    }
+}
+
+/// Numbered circular step badge used in calm onboarding & pairing guides.
+struct StepBadge: View {
+    let number: Int
+    var body: some View {
+        Text("\(number)")
+            .font(.caption2.weight(.bold))
+            .monospacedDigit()
+            .foregroundStyle(Color.duskMuted)
+            .frame(width: 22, height: 22)
+            .background(Color.duskSurface, in: Circle())
     }
 }

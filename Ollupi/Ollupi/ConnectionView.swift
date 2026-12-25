@@ -51,9 +51,25 @@ struct ConnectionView: View {
                         }
                         Divider().padding(.leading, 36)
                         field(.token, "用户令牌", icon: "key") {
-                            SecureField("输入桌面端使用的 Token", text: $form.token)
-                                .focused($focused, equals: .token)
-                                .submitLabel(access ? .next : .done).onSubmit { focused = access ? .id : nil }
+                            HStack(spacing: 8) {
+                                SecureField("输入桌面端使用的 Token", text: $form.token)
+                                    .focused($focused, equals: .token)
+                                    .submitLabel(access ? .next : .done).onSubmit { focused = access ? .id : nil }
+                                Button {
+                                    if let pasted = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+                                       !pasted.isEmpty {
+                                        form.token = pasted
+                                    }
+                                } label: {
+                                    Text("粘贴")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(Color.duskInk)
+                                        .padding(.horizontal, 10)
+                                        .frame(minHeight: 28)
+                                        .background(Color.duskSurface, in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                         Divider().padding(.leading, 36)
                         Toggle(isOn: $access) {
@@ -114,6 +130,18 @@ struct ConnectionView: View {
                                 .font(.subheadline).frame(minHeight: 44).disabled(busy)
                         }
                     }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("连接步骤")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.duskMuted)
+                            .padding(.bottom, 2)
+                        guideStep(1, "在电脑上打开 Ollupi 桌面端并启用远程网关")
+                        guideStep(2, "复制网关地址和用户令牌，填入上方卡片")
+                        guideStep(3, "连接后即可随时查看进度、回复消息与处理审批")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 8)
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 20)
@@ -143,6 +171,17 @@ struct ConnectionView: View {
                 }
                 Button("取消", role: .cancel) {}
             }
+        }
+    }
+
+    private func guideStep(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            StepBadge(number: number)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Color.duskMuted)
+                .lineSpacing(2.5)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

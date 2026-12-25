@@ -84,13 +84,16 @@ struct RootView: View {
         Group {
             if controller.showsMainUI {
                 TabView {
-                    Tab("Super Agent", systemImage: "sparkles") {
-                        AgentHome()
-                    }
                     Tab("对话", systemImage: "bubble.left.and.bubble.right") {
                         ConversationTab()
                     }
                     .badge(controller.threadList.waitingCount)
+                    Tab("Super Agent", systemImage: "sparkles") {
+                        AgentHome()
+                    }
+                    Tab("设置", systemImage: "gearshape") {
+                        SettingsTab()
+                    }
                 }
                 .safeAreaInset(edge: .top) {
                     if !controller.isConnected {

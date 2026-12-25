@@ -59,14 +59,14 @@ struct ItemRowView: View {
                     .foregroundStyle(Color.duskText)
                     .textSelection(.enabled)
                     .lineSpacing(3.5)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9.5)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
                     .background(Color.duskBubble, in: UnevenRoundedRectangle(
-                        topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 6, topTrailingRadius: 20))
-                    .padding(.leading, 40)
+                        topLeadingRadius: 18, bottomLeadingRadius: 18, bottomTrailingRadius: 6, topTrailingRadius: 18))
+                    .padding(.leading, 28)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             } else {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
                     let parts = text.components(separatedBy: String(repeating: "\u{60}", count: 3))
                     ForEach(parts.indices, id: \.self) { index in
                         if index.isMultiple(of: 2) {
@@ -82,17 +82,16 @@ struct ItemRowView: View {
                         Text(item.startedAt, style: .time)
                             .font(.caption2)
                             .monospacedDigit()
-                            .foregroundStyle(Color.duskMuted.opacity(0.85))
+                            .foregroundStyle(Color.duskMuted.opacity(0.8))
                         if isRadar {
                             Text("Radar")
                                 .font(.caption2.weight(.medium))
-                                .foregroundStyle(Color.duskMuted.opacity(0.85))
+                                .foregroundStyle(Color.duskMuted.opacity(0.8))
                         }
                         Spacer(minLength: 0)
                         CopyReply(text: text)
                     }
-                    .padding(.top, -6)
-                    .padding(.trailing, -10)
+                    .padding(.top, -2)
                 }
             }
         }
@@ -384,7 +383,7 @@ private struct CopyReply: View {
             copied = true
         } label: {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                .font(.subheadline).frame(width: 44, height: 44).contentShape(Rectangle())
+                .font(.caption).frame(width: 30, height: 24).contentShape(Rectangle())
         }.foregroundStyle(copied ? Color.duskInk : Color.secondary)
             .accessibilityLabel(copied ? "已复制" : "复制回答")
             .task(id: copied) {

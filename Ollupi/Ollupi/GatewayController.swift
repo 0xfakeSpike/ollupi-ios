@@ -21,7 +21,7 @@ final class GatewayController {
     var agentError: String?
     private(set) var startingAgent = false
     private var agentRequest: (text: String, id: String, thread: ThreadRow?)?
-    private var draftWorkspaceID: String?
+    var draftWorkspaceID: String?
     private var draftRequest: (text: String, connection: String?, id: String)?
     private var pendingSettings: ConnectionSettings?
     private var sending: Set<String> = []

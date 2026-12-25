@@ -45,7 +45,7 @@ struct ThreadDetailView: View {
                     Spacer(minLength: 0)
                     modelMenu
                 }
-                .padding(.horizontal, 18).frame(minHeight: 52)
+                .padding(.horizontal, 14).frame(minHeight: 42)
             }
             if detail.isLoading && !empty {
                 SyncHint(detail.showingCache ? "正在同步最新消息…" : "正在更新对话…")
@@ -65,11 +65,22 @@ struct ThreadDetailView: View {
                 if detail.isLoading {
                     SyncHint("正在加载对话内容…").padding(.horizontal, 20).frame(maxHeight: .infinity)
                 } else if detail.error == nil {
-                    ContentUnavailableView {
-                        Image(decorative: "Horizon").resizable().scaledToFit().frame(maxWidth: 310)
-                        Text("想做点什么？").font(.title2.bold())
-                    } description: {
-                        Text("写下你的想法，或直接提问。")
+                    if isDraft {
+                        Spacer(minLength: 0)
+                        draftContextBar
+                    } else {
+                        VStack(spacing: 10) {
+                            Image(systemName: "bubble.left.and.bubble.right")
+                                .font(.system(size: 30, weight: .light))
+                                .foregroundStyle(Color.duskMuted.opacity(0.65))
+                            Text("想做点什么？")
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(Color.duskText)
+                            Text("写下你的想法，或直接提问。")
+                                .font(.subheadline)
+                                .foregroundStyle(Color.duskMuted)
+                        }
+                        .frame(maxHeight: .infinity)
                     }
                 } else { Spacer() }
             } else { timeline(entries, pinned: pinned) }
@@ -143,6 +154,70 @@ struct ThreadDetailView: View {
         }
     }
 
+    private var draftContextBar: some View {
+        let workspaces = controller.threadList.workspaces.filter {
+            $0.kind != .hub && ($0.archivedAt == nil || $0.archivedAt == .null)
+        }
+        let selectedName = controller.draftWorkspaceID.flatMap { id in
+            workspaces.first(where: { $0.id == id })?.name
+        } ?? "不选工作区"
+        return VStack(alignment: .leading, spacing: 6) {
+            Menu {
+                Button {
+                    controller.draftWorkspaceID = nil
+                } label: {
+                    if controller.draftWorkspaceID == nil {
+                        Label("不选工作区", systemImage: "checkmark")
+                    } else {
+                        Text("不选工作区")
+                    }
+                }
+                if !workspaces.isEmpty {
+                    Divider()
+                    ForEach(workspaces) { ws in
+                        Button {
+                            controller.draftWorkspaceID = ws.id
+                        } label: {
+                            if controller.draftWorkspaceID == ws.id {
+                                Label(ws.name, systemImage: "checkmark")
+                            } else {
+                                Text(ws.name)
+                            }
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: controller.draftWorkspaceID == nil ? "circle.slash" : "folder")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.duskMuted)
+                        .frame(width: 20)
+                    Text(selectedName)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(controller.draftWorkspaceID == nil ? Color.duskMuted : Color.duskText)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color.duskMuted.opacity(0.65))
+                }
+                .padding(.horizontal, 4)
+                .frame(minHeight: 34)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if !controller.isConnected {
+                Text("未连接桌面端，等待上线后即可发送")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Color.duskAccent)
+                    .padding(.horizontal, 4)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.bottom, 4)
+    }
+
     private func requestButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
@@ -198,7 +273,7 @@ struct ThreadDetailView: View {
     private func timeline(_ entries: [ConversationEntry], pinned: Set<String>) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
+                LazyVStack(alignment: .leading, spacing: 11) {
                     if detail.hasMore {
                         Button(loadingOlder ? "加载中…" : "加载更早的消息") {
                             loadingOlder = true
@@ -218,7 +293,7 @@ struct ThreadDetailView: View {
                         }
                     }
                     Color.clear.frame(height: 1).id("timeline-bottom")
-                }.padding(.horizontal, 16).padding(.top, 14)
+                }.padding(.horizontal, 12).padding(.top, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -265,30 +340,39 @@ struct Composer: View {
     private var canSend: Bool { ready && !sending && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         HStack(alignment: .bottom, spacing: 6) {
-            TextField(isAgent ? "给 Super Agent 发消息" : "给 Ollupi 发消息", text: $text, axis: .vertical)
-                .focused(focus).foregroundStyle(Color.duskText)
-                .lineLimit(1...5).padding(.leading, 14).padding(.vertical, 10)
-                .frame(minHeight: 42)
+            TextField(isAgent ? "给 Super Agent 发消息" : "描述你要做什么…", text: $text, axis: .vertical)
+                .focused(focus)
+                .font(.subheadline)
+                .foregroundStyle(Color.duskText)
+                .lineLimit(1...5)
+                .padding(.leading, 14)
+                .padding(.vertical, 9)
+                .frame(minHeight: 38)
             Button(action: onSend) {
                 Group {
-                    if sending { ProgressView() }
-                    else {
-                        Image(systemName: "arrow.up").font(.body.weight(.semibold))
-                            .foregroundStyle(Color.duskOnInk)
-                            .frame(width: 36, height: 36)
-                            .background(Color.duskInk.opacity(canSend ? 1 : 0.38), in: Circle())
+                    if sending {
+                        ProgressView().controlSize(.mini).tint(Color.duskOnInk)
+                    } else {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(canSend ? Color.duskOnInk : Color.duskMuted)
                     }
-                }.frame(width: 42, height: 42)
+                }
+                .frame(width: 32, height: 32)
+                .background(canSend ? Color.duskInk : Color.duskSurface, in: Circle())
             }
             .accessibilityLabel("发送消息")
             .disabled(!canSend)
+            .padding(.trailing, 5)
+            .padding(.bottom, 5)
         }
-        .padding(4)
         .background(Color.duskCard, in: shape)
-        .overlay(shape.strokeBorder(focus.wrappedValue ? Color.duskInk.opacity(0.45) : Color.duskLine))
-        .shadow(color: .black.opacity(0.06), radius: 10, y: 3)
-        .padding(.horizontal, 16).padding(.vertical, 8)
+        .overlay(shape.strokeBorder(focus.wrappedValue ? Color.duskInk.opacity(0.38) : Color.duskLine, lineWidth: 1))
+        .shadow(color: .black.opacity(0.05), radius: 8, y: 2)
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 6)
     }
 }

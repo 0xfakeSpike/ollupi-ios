@@ -1,121 +1,91 @@
 # Ollupi iOS
 
-Continue your [Ollupi Desktop](https://github.com/ollupi/ollupi-desktop) conversations on iPhone. Ask Super Agent for an update across workspaces, read streaming replies, and approve actions while you're away from your computer.
+Continue your [Ollupi Desktop](https://github.com/ollupi/ollupi-desktop) conversations on iPhone. Check active work across workspaces, read streaming replies optimized for small screens, and handle approvals while away from your desk.
 
-[Install on iPhone](#install-on-iphone) · [Try the simulator](#try-the-simulator) · [Connect to your gateway](#connect-to-your-gateway)
+[Install on iPhone](#install-on-iphone) · [Try the simulator](#try-the-simulator) · [Connect](#connect-to-your-gateway) · [Development](#development)
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.jpg">
-    <img src="docs/screenshots/home-light.jpg" width="31%" alt="Super Agent home with suggestions for reviewing progress and planning work">
+    <img src="docs/screenshots/home-light.jpg" width="31%" alt="Super Agent home screen">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/inbox-dark.jpg">
-    <img src="docs/screenshots/inbox-light.jpg" width="31%" alt="Conversation list with a pending approval above active and recent conversations">
+    <img src="docs/screenshots/inbox-light.jpg" width="31%" alt="Conversation inbox">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.jpg">
-    <img src="docs/screenshots/chat-light.jpg" width="31%" alt="A weekly review conversation with a follow-up checklist and copy buttons">
+    <img src="docs/screenshots/chat-light.jpg" width="31%" alt="Streaming chat screen">
   </picture>
 </p>
 
-*Super Agent, the conversation list, and a chat. These previews use sample data rendered at iPhone width with Mac Catalyst.*
-
 ## Install on iPhone
 
-You need an iPhone running iOS 27 or later, Xcode with the iOS 27 SDK, and access to an [Ollupi gateway](https://github.com/0xfakeSpike/ollupi).
+Requires an iPhone running **iOS 27+**, Xcode with the **iOS 27 SDK**, and a reachable [Ollupi gateway](https://github.com/0xfakeSpike/ollupi).
 
-1. [Download the source](https://github.com/ollupi/ollupi-ios/archive/refs/tags/v1.0.12.zip) and unzip it, or clone this repository.
-2. Open `Ollupi/Ollupi.xcodeproj` in Xcode. The local `OllupiProtocol` package builds automatically.
-3. Select the **Ollupi** target and choose your development team under **Signing & Capabilities**.
-4. Connect your iPhone, enable Developer Mode if prompted, select the phone as the run destination, and press **⌘R**.
+1. Clone this repository or download the [latest release source](https://github.com/ollupi/ollupi-ios/releases/latest).
+2. Open `Ollupi/Ollupi.xcodeproj` in Xcode. The local `OllupiProtocol` Swift package resolves automatically.
+3. Select the **Ollupi** target → **Signing & Capabilities** and choose your development team.
+4. Connect your iPhone, select it as the run destination, and press **⌘R**.
 
 ## Try the simulator
 
-The [v1.0.12 release](https://github.com/ollupi/ollupi-ios/releases/tag/v1.0.12) includes an arm64 build for the iOS Simulator on Apple Silicon. For a physical iPhone, use the [signed build steps](#install-on-iphone) above.
-
-Download the [simulator ZIP](https://github.com/ollupi/ollupi-ios/releases/download/v1.0.12/Ollupi-iOS-1.0.12-arm64-simulator.zip) and [SHA256SUMS](https://github.com/ollupi/ollupi-ios/releases/download/v1.0.12/SHA256SUMS) into the same folder. Start an iOS 27 simulator in Xcode, then run these commands in that folder.
+Each [GitHub Release](https://github.com/ollupi/ollupi-ios/releases/latest) includes an `arm64` iOS Simulator build (`Ollupi-iOS-<version>-arm64-simulator.zip`) and `SHA256SUMS`.
 
 ```sh
 shasum -a 256 -c SHA256SUMS &&
-unzip Ollupi-iOS-1.0.12-arm64-simulator.zip &&
+unzip Ollupi-iOS-1.0.14-arm64-simulator.zip &&
 xcrun simctl install booted Ollupi.app &&
 xcrun simctl launch booted ai.ollupi.ios
 ```
 
 ## Connect to your gateway
 
-1. Enter the same gateway address (**服务器地址**) and user token (**用户令牌**) you use on Desktop.
-2. If your gateway uses **Cloudflare Access**, turn it on and enter both the service token's **Client ID** and **Client Secret**.
-3. Tap **连接服务器**. After a successful connection, the app saves the profile in the device Keychain. Changing the saved address clears the credential fields.
+1. Enter the same **gateway address (`服务器地址`)** and **user token (`用户令牌`)** used on Desktop (tap **粘贴** to paste from the clipboard).
+2. If your gateway sits behind **Cloudflare Access**, enable the toggle and fill in both **Client ID** and **Client Secret**.
+3. Tap **连接服务器**. Credentials are stored in the device Keychain.
 
-<details>
-<summary>Show the connection screen</summary>
+Hostnames such as `gateway.example.com` default to `wss://`, and `https://` converts to `wss://`. Plain `ws://` is allowed only on loopback. On an iPhone, use a hostname the phone can reach rather than `localhost`.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/login-dark.jpg">
-  <img src="docs/screenshots/login-light.jpg" width="260" alt="Connection form with gateway address, user token, and optional Cloudflare Access">
-</picture>
+## Features
 
-</details>
-
-A hostname such as `gateway.example.com` defaults to `wss://`. The app also converts `https://` to `wss://`. Plain `ws://` works only on loopback. On an iPhone, `localhost` points to the phone. Use a gateway hostname the phone can reach.
-
-## Work from your phone
-
-- **Super Agent** shares your current conversation with Desktop when both devices use the same gateway and account. Tap a suggestion to edit it before sending. Your first message creates the conversation.
-- **Conversations (对话)** puts pending requests first, followed by active conversations and history grouped by date. Tap the title to switch workspaces, the magnifying glass to search by title or workspace, or the compose icon to start a conversation. Pull down to refresh.
-- **Approvals and questions** appear above the composer. Tap **查看审批** to review an action and its arguments or **回答问题** to respond. The tab badge counts conversations awaiting action across workspaces, excluding Super Agent.
-- **Chat** shows replies, agent reports, notices, and errors. Reasoning and tool logs stay hidden. Tap **停止** to stop a running turn or the copy icon to copy a reply with its original Markdown.
-- **Models** can be changed from the menu at the top of a chat. The selection takes effect on your next send and stays with the conversation. Running and queued turns keep their original models.
-- **Radar** cards show the source account, post excerpt, and photo count when available. Open the original post or expand the card to see why it was routed to you.
-
-## Offline access and troubleshooting
-
-The app keeps a separate, device-protected SQLite cache for each connection profile. You can read cached messages and resume drafts offline. To fetch an older conversation on demand, open it while connected.
-
-Tap the title in **对话** to open the workspace picker.
-
-- **网络诊断** shows connection, request, and send acknowledgment times. Shared diagnostics omit message text and credentials.
-- **断开连接** disconnects and stops automatic sign-in. Cached conversations and drafts stay on the device.
-- To remove the saved profile and **all local conversation caches and drafts**, disconnect first, then tap **忘记此服务器** on the connection screen.
-
-<details>
-<summary>How conversations sync</summary>
-
-The app checks the connection when it returns to the foreground and reconnects if the gateway fails a three-second check. Automatic prefetch runs in the foreground.
-
-The app combines workspace lists locally. It starts with 20 conversations from the selected workspace and checks recent conversations by update time. On an unconstrained, unmetered connection, it also fetches older pages. A partial or failed scan preserves unmatched cached rows.
-
-</details>
+- **Floating glass shell** — Three tabs (**对话** · **Super Agent** · **设置**), floating workspace pill with live connection status dot, grouped menu/search pill, top fade wash to prevent scroll overlap, and a detached bottom-right compose button.
+- **Draft-first new conversations** — Tapping compose opens a local draft immediately with workspace and model selectors above the composer. The thread is created on the gateway only after you send the first message.
+- **Mobile-first reading & Markdown** — Compact Dusk typography (`15pt` body, Dynamic Type scaling), hanging-indent lists, styled blockquotes, dividers, horizontally scrollable tables, inline code pills, and compact code blocks.
+- **Collapsed reasoning & activity** — Reasoning streams, tool calls, and subagent reports (`agentReport`) fold into single-line disclosures by default. Approvals and questions stay visible above the composer and never fold away.
+- **Focused inbox** — Workspace labels appear only under **全部对话**. Inside a single workspace, idle threads collapse into crisp single-line rows with inline timestamps.
+- **Offline cache & diagnostics** — Per-profile SQLite cache keeps conversations and drafts readable offline. **设置 → 网络诊断** reports connection, request, and send-ack latency without leaking message text or credentials.
 
 ## Development
 
-The [SwiftUI app](Ollupi/Ollupi/) uses Swift 6 and the local [OllupiProtocol package](OllupiProtocol/) for WebSocket JSON-RPC. The [protocol schema](contract/protocol.schema.json) matches [Ollupi v0.35.50](https://github.com/0xfakeSpike/ollupi/releases/tag/v0.35.50).
+The app uses **Swift 6**, **SwiftUI**, and the local [OllupiProtocol](OllupiProtocol/) package for WebSocket JSON-RPC.
 
 | Area | Entry points |
 | --- | --- |
-| Connection and session | [ConnectionView](Ollupi/Ollupi/ConnectionView.swift), [GatewayController](Ollupi/Ollupi/GatewayController.swift) |
-| Workspaces and conversations | [ThreadListView](Ollupi/Ollupi/ThreadListView.swift), [ThreadListStore](Ollupi/Ollupi/ThreadListStore.swift) |
-| Chat and streaming | [ThreadDetailView](Ollupi/Ollupi/ThreadDetailView.swift), [ThreadDetailStore](Ollupi/Ollupi/ThreadDetailStore.swift) |
-| Requests | [ApprovalSheet](Ollupi/Ollupi/ApprovalSheet.swift), [UserInputSheet](Ollupi/Ollupi/UserInputSheet.swift) |
+| Design system & glass chrome | [DesignSystem.swift](Ollupi/Ollupi/DesignSystem.swift) |
+| App shell & tabs | [OllupiApp.swift](Ollupi/Ollupi/OllupiApp.swift) |
+| Connection & session | [ConnectionView.swift](Ollupi/Ollupi/ConnectionView.swift), [GatewayController.swift](Ollupi/Ollupi/GatewayController.swift) |
+| Inbox, workspaces & settings | [ThreadListView.swift](Ollupi/Ollupi/ThreadListView.swift), [ThreadListStore.swift](Ollupi/Ollupi/ThreadListStore.swift) |
+| Chat, composer & Markdown | [ThreadDetailView.swift](Ollupi/Ollupi/ThreadDetailView.swift), [ItemRowView.swift](Ollupi/Ollupi/ItemRowView.swift), [ThreadDetailStore.swift](Ollupi/Ollupi/ThreadDetailStore.swift) |
+| Approvals & questions | [ApprovalSheet.swift](Ollupi/Ollupi/ApprovalSheet.swift), [UserInputSheet.swift](Ollupi/Ollupi/UserInputSheet.swift) |
 
-### Run tests
-
-From the repository root, run the Swift package tests and the integration suite.
+### Verify & build
 
 ```sh
+# Fast typecheck (protocol + app)
+bash Ollupi/verify-ios.sh
+
+# Build simulator app bundle (outputs Ollupi/.build/Ollupi.app)
+bash Ollupi/build-app-sim.sh
+
+# Run Swift package tests & loopback integration tests
 (cd OllupiProtocol && swift test)
 bash Tests/run.sh
 ```
 
-The integration suite requires Go and a sibling `../ollupi` checkout. It uses synthetic credentials and a temporary WebSocket server on loopback port 49381 to test the handshake, thread operations, approvals, user input, and streamed replies.
-
-To build the simulator bundle from source, run `bash Ollupi/build-app-sim.sh` with the iOS 27.2 SDK installed.
+`Tests/run.sh` requires Go and a sibling `../ollupi` checkout. It uses synthetic credentials against a temporary loopback server.
 
 ### Update the protocol
-
-Run the generator from a checkout with the gateway repository at `../ollupi`.
 
 ```sh
 cp ../ollupi/gateway/protocol.schema.json contract/
@@ -123,4 +93,4 @@ cd OllupiProtocol
 swift run OllupiProtocolCodegen ../contract/protocol.schema.json Sources/OllupiProtocol/Generated/Generated.swift
 ```
 
-Set `protocolSHA256` in [Contract.swift](OllupiProtocol/Sources/OllupiProtocol/Contract.swift) to the digest printed by the generator.
+Update `protocolSHA256` in [Contract.swift](OllupiProtocol/Sources/OllupiProtocol/Contract.swift) to the digest printed by the generator.
