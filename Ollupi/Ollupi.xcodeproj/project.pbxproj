@@ -18,6 +18,7 @@
 		A10000000000000000000112 /* ItemRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000111 /* ItemRowView.swift */; };
 		A10000000000000000000114 /* ApprovalSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000113 /* ApprovalSheet.swift */; };
 		A10000000000000000000116 /* UserInputSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000115 /* UserInputSheet.swift */; };
+		A1000000000000000000011B /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000011A /* DesignSystem.swift */; };
 		A1000000000000000000000E /* OllupiProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000010 /* OllupiProtocol */; };
 		A10000000000000000000118 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000117 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -35,6 +36,7 @@
 		A10000000000000000000111 /* ItemRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemRowView.swift; sourceTree = "<group>"; };
 		A10000000000000000000113 /* ApprovalSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApprovalSheet.swift; sourceTree = "<group>"; };
 		A10000000000000000000115 /* UserInputSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserInputSheet.swift; sourceTree = "<group>"; };
+		A1000000000000000000011A /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
 		A10000000000000000000117 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -73,6 +75,7 @@
 				A10000000000000000000111 /* ItemRowView.swift */,
 				A10000000000000000000113 /* ApprovalSheet.swift */,
 				A10000000000000000000115 /* UserInputSheet.swift */,
+				A1000000000000000000011A /* DesignSystem.swift */,
 			);
 			path = Ollupi;
 			sourceTree = "<group>";
@@ -171,6 +174,7 @@
 				A10000000000000000000112 /* ItemRowView.swift in Sources */,
 				A10000000000000000000114 /* ApprovalSheet.swift in Sources */,
 				A10000000000000000000116 /* UserInputSheet.swift in Sources */,
+				A1000000000000000000011B /* DesignSystem.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -302,7 +306,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -315,7 +319,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.13;
+				MARKETING_VERSION = 1.0.14;
 				PRODUCT_BUNDLE_IDENTIFIER = ai.ollupi.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -329,7 +333,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -341,7 +345,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.13;
+				MARKETING_VERSION = 1.0.14;
 				PRODUCT_BUNDLE_IDENTIFIER = ai.ollupi.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

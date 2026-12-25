@@ -22,8 +22,10 @@ struct ItemRowView: View {
                         bubble(text: item.text ?? "", isUser: true)
                     }
                 }
-            case .agentMessage, .agentReport:
+            case .agentMessage:
                 bubble(text: item.text ?? "", isUser: false)
+            case .agentReport:
+                AgentReportRow(item: item)
             case .reasoning, .contextCompaction, .memoryContext:
                 EmptyView()
             case .toolCall:
@@ -52,13 +54,19 @@ struct ItemRowView: View {
     private func bubble(text: String, isUser: Bool) -> some View {
         if !text.isEmpty {
             if isUser {
-                Text(text).foregroundStyle(Color.duskText).textSelection(.enabled).lineSpacing(3)
-                    .padding(.horizontal, 16).padding(.vertical, 11)
+                Text(text)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.duskText)
+                    .textSelection(.enabled)
+                    .lineSpacing(3.5)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9.5)
                     .background(Color.duskBubble, in: UnevenRoundedRectangle(
-                        topLeadingRadius: 21, bottomLeadingRadius: 21, bottomTrailingRadius: 7, topTrailingRadius: 21))
-                    .padding(.leading, 42).frame(maxWidth: .infinity, alignment: .trailing)
+                        topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 6, topTrailingRadius: 20))
+                    .padding(.leading, 40)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             } else {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     let parts = text.components(separatedBy: String(repeating: "\u{60}", count: 3))
                     ForEach(parts.indices, id: \.self) { index in
                         if index.isMultiple(of: 2) {
@@ -66,16 +74,25 @@ struct ItemRowView: View {
                             if !body.isEmpty {
                                 ReplyText(text: body)
                             }
-                        } else { CodeBlock(source: parts[index]) }
+                        } else {
+                            CodeBlock(source: parts[index])
+                        }
                     }
                     HStack(spacing: 8) {
-                        Text(item.startedAt, style: .time).font(.caption).monospacedDigit().foregroundStyle(Color.duskMuted)
+                        Text(item.startedAt, style: .time)
+                            .font(.caption2)
+                            .monospacedDigit()
+                            .foregroundStyle(Color.duskMuted.opacity(0.85))
                         if isRadar {
-                            Text("Radar").font(.caption.weight(.medium)).foregroundStyle(Color.duskMuted)
+                            Text("Radar")
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(Color.duskMuted.opacity(0.85))
                         }
                         Spacer(minLength: 0)
                         CopyReply(text: text)
-                    }.padding(.top, -4).padding(.trailing, -10)
+                    }
+                    .padding(.top, -6)
+                    .padding(.trailing, -10)
                 }
             }
         }
@@ -97,29 +114,220 @@ struct ItemRowView: View {
     }
 }
 
+struct ActivityFoldRow: View {
+    let items: [ItemRow]
+    @State private var expanded = false
+
+    private var visibleSteps: [ItemRow] {
+        items.filter { item in
+            switch item.type {
+            case .reasoning:
+                item.status == .inProgress || !(item.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            case .agentMessage:
+                !(item.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            case .toolCall:
+                true
+            default:
+                false
+            }
+        }
+    }
+
+    private var isThinking: Bool {
+        visibleSteps.contains { $0.status == .inProgress }
+    }
+
+    private var summaryTitle: String {
+        let reasoningCount = visibleSteps.filter { $0.type == .reasoning }.count
+        let toolCount = visibleSteps.filter { $0.type == .toolCall }.count
+        if isThinking {
+            if toolCount > 0 { return "正在处理 · 已执行 \(toolCount) 步" }
+            return "思考中…"
+        }
+        var parts: [String] = []
+        if reasoningCount > 0 { parts.append("思考") }
+        if toolCount > 0 { parts.append("\(toolCount) 步操作") }
+        if parts.isEmpty { return "推理过程" }
+        return "查看\(parts.joined(separator: "与"))"
+    }
+
+    var body: some View {
+        let steps = visibleSteps
+        if !steps.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) { expanded.toggle() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Color.duskMuted.opacity(0.8))
+                            .rotationEffect(.degrees(expanded ? 90 : 0))
+                        if isThinking {
+                            ProgressView().controlSize(.mini)
+                        }
+                        Text(summaryTitle)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Color.duskMuted)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 30)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if expanded {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(steps) { step in
+                            stepRow(step)
+                        }
+                    }
+                    .padding(.leading, 12)
+                    .overlay(alignment: .leading) {
+                        Rectangle()
+                            .fill(Color.duskLine)
+                            .frame(width: 1.5)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func stepRow(_ step: ItemRow) -> some View {
+        switch step.type {
+        case .reasoning:
+            if let text = step.text, !text.isEmpty {
+                VStack(alignment: .leading, spacing: 3) {
+                    Label(step.status == .inProgress ? "思考中" : "思考", systemImage: "lightbulb")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(Color.duskMuted.opacity(0.85))
+                    Text(text)
+                        .font(.caption)
+                        .foregroundStyle(Color.duskMuted)
+                        .lineSpacing(3)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        case .agentMessage:
+            if let text = step.text, !text.isEmpty {
+                Text(text)
+                    .font(.caption)
+                    .foregroundStyle(Color.duskMuted)
+                    .lineSpacing(3)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        case .toolCall:
+            HStack(spacing: 6) {
+                Image(systemName: step.status == .failed ? "exclamationmark.triangle" : "wrench.and.screwdriver")
+                    .font(.caption2)
+                    .foregroundStyle(step.status == .failed ? Color.duskAccent : Color.duskMuted.opacity(0.8))
+                Text(step.text?.isEmpty == false ? step.text! : "工具调用")
+                    .font(.caption)
+                    .foregroundStyle(step.status == .failed ? Color.duskAccent : Color.duskMuted)
+                    .lineLimit(2)
+            }
+        default:
+            EmptyView()
+        }
+    }
+}
+
+private struct AgentReportRow: View {
+    let item: ItemRow
+    @State private var expanded = false
+
+    var body: some View {
+        let failed = item.status == .failed
+        let detailText = (item.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = failed ? "子任务失败" : "子任务报告"
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                withAnimation(.snappy(duration: 0.2)) { expanded.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Color.duskMuted.opacity(0.8))
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                    Image(systemName: "cpu")
+                        .font(.caption2)
+                        .foregroundStyle(failed ? Color.duskAccent : Color.duskMuted)
+                    Text(title)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(failed ? Color.duskAccent : Color.duskMuted)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 30)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if expanded {
+                VStack(alignment: .leading, spacing: 6) {
+                    if !detailText.isEmpty {
+                        ReplyText(text: detailText)
+                    }
+                    if let error = item.error, !error.isEmpty {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(Color.duskAccent)
+                            .textSelection(.enabled)
+                    }
+                }
+                .padding(.leading, 12)
+                .overlay(alignment: .leading) {
+                    Rectangle()
+                        .fill(Color.duskLine)
+                        .frame(width: 1.5)
+                }
+            }
+        }
+    }
+}
+
 private struct CodeBlock: View {
     let source: String
     @State private var copied = false
     var body: some View {
         let lines = source.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
         let code = lines.count == 2 ? String(lines[1]) : source
+        let lang = lines.count == 2 ? String(lines[0]).trimmingCharacters(in: .whitespaces) : ""
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         VStack(spacing: 0) {
             HStack {
-                Text(lines.count == 2 && !lines[0].isEmpty ? String(lines[0]) : "代码").lineLimit(1)
+                Text(lang.isEmpty ? "代码" : lang)
+                    .foregroundStyle(Color.duskMuted)
+                    .lineLimit(1)
                 Spacer()
                 Button(copied ? "已复制" : "复制", systemImage: copied ? "checkmark" : "doc.on.doc") {
                     UIPasteboard.general.string = code
                     copied = true
-                }.task(id: copied) {
+                }
+                .foregroundStyle(copied ? Color.duskInk : Color.duskMuted)
+                .task(id: copied) {
                     if copied { try? await Task.sleep(for: .seconds(2)); copied = false }
                 }
-            }.font(.caption.weight(.medium)).padding(12)
-            Divider()
-            ScrollView(.horizontal) {
-                Text(code).font(.system(.footnote, design: .monospaced)).lineSpacing(3)
-                    .textSelection(.enabled).padding(14)
             }
-        }.background(Color.duskSurface, in: RoundedRectangle(cornerRadius: 16))
+            .font(.caption2.weight(.medium))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            Rectangle().fill(Color.duskLine).frame(height: 1)
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(code)
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(Color.duskText)
+                    .lineSpacing(3)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+            }
+        }
+        .background(Color.duskSurface, in: shape)
+        .overlay(shape.strokeBorder(Color.duskLine, lineWidth: 1))
     }
 }
 
@@ -189,28 +397,302 @@ private struct CopyReply: View {
 
 private struct ReplyText: View {
     let text: String
-    private func rich(_ source: String) -> AttributedString {
-        (try? AttributedString(markdown: source, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(source)
+
+    @ScaledMetric(relativeTo: .subheadline) private var bodySize: CGFloat = 15
+    @ScaledMetric(relativeTo: .subheadline) private var codeSize: CGFloat = 13
+    @ScaledMetric(relativeTo: .headline) private var h2Size: CGFloat = 17
+    @ScaledMetric(relativeTo: .subheadline) private var h3Size: CGFloat = 15.5
+    @ScaledMetric(relativeTo: .footnote) private var quoteSize: CGFloat = 14
+    @ScaledMetric(relativeTo: .footnote) private var tableSize: CGFloat = 13
+
+    private enum Block {
+        case heading(level: Int, text: String)
+        case paragraph(String)
+        case unorderedItem(String)
+        case orderedItem(number: String, text: String)
+        case quote(String)
+        case rule
+        case table(headers: [String], rows: [[String]])
     }
-    private var paragraphs: [String] {
-        text.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .newlines) }.filter { !$0.isEmpty }
-    }
-    var body: some View {
-        let blocks = paragraphs
-        VStack(alignment: .leading, spacing: 14) {
-            ForEach(blocks.indices, id: \.self) { index in
-                let block = blocks[index]
-                let hashes = block.prefix(while: { $0 == "#" }).count
-                if (1...6).contains(hashes) && block.dropFirst(hashes).first == " " {
-                    let parts = block.dropFirst(hashes + 1).split(separator: "\n", maxSplits: 1)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(rich(String(parts.first ?? ""))).font(hashes <= 2 ? .title3.weight(.semibold) : .headline)
-                        if parts.count == 2 { Text(rich(String(parts[1]))) }
-                    }
-                } else {
-                    Text(rich(block.replacingOccurrences(of: #"(?m)^[-*] "#, with: "•  ", options: .regularExpression)))
+
+    private func rich(_ source: String, size: CGFloat, baseWeight: Font.Weight = .regular) -> AttributedString {
+        var result = (try? AttributedString(
+            markdown: source,
+            options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        )) ?? AttributedString(source)
+
+        for run in result.runs {
+            let range = run.range
+            if let intent = run.inlinePresentationIntent {
+                if intent.contains(.code) {
+                    result[range].font = .system(size: min(codeSize, size - 1.2), design: .monospaced)
+                    result[range].backgroundColor = Color.duskSurface
+                    result[range].foregroundColor = Color.duskInk
+                } else if intent.contains(.stronglyEmphasized) {
+                    result[range].font = .system(size: size, weight: .semibold)
+                } else if intent.contains(.emphasized) {
+                    result[range].font = .system(size: size, weight: baseWeight).italic()
                 }
             }
-        }.foregroundStyle(Color.duskText).lineSpacing(5).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        return result
+    }
+
+    private func splitTableRow(_ line: String) -> [String] {
+        var trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("|") { trimmed.removeFirst() }
+        if trimmed.hasSuffix("|") { trimmed.removeLast() }
+        return trimmed.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    private func isTableSeparator(_ line: String) -> Bool {
+        let cells = splitTableRow(line)
+        guard !cells.isEmpty else { return false }
+        return cells.allSatisfy { cell in
+            let cleaned = cell.trimmingCharacters(in: CharacterSet(charactersIn: ":- "))
+            return cleaned.isEmpty && cell.contains("-")
+        }
+    }
+
+    private func isHorizontalRule(_ line: String) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard trimmed.count >= 3 else { return false }
+        let chars = Set(trimmed.filter { !$0.isWhitespace })
+        return chars.count == 1 && (chars.contains("-") || chars.contains("*") || chars.contains("_"))
+    }
+
+    private func parseOrderedPrefix(_ line: String) -> (number: String, rest: String)? {
+        guard let dotIndex = line.firstIndex(of: ".") else { return nil }
+        let prefix = line[..<dotIndex]
+        guard !prefix.isEmpty, prefix.allSatisfy(\.isNumber) else { return nil }
+        let afterDot = line.index(after: dotIndex)
+        guard afterDot < line.endIndex, line[afterDot] == " " else { return nil }
+        let rest = String(line[line.index(after: afterDot)...]).trimmingCharacters(in: .whitespaces)
+        return (String(prefix), rest)
+    }
+
+    private func parseBlocks(_ raw: String) -> [Block] {
+        let lines = raw.components(separatedBy: "\n")
+        var blocks: [Block] = []
+        var paragraphLines: [String] = []
+        var quoteLines: [String] = []
+
+        func flushParagraph() {
+            let joined = paragraphLines.joined(separator: "\n").trimmingCharacters(in: .newlines)
+            if !joined.isEmpty { blocks.append(.paragraph(joined)) }
+            paragraphLines.removeAll(keepingCapacity: true)
+        }
+
+        func flushQuote() {
+            let joined = quoteLines.joined(separator: "\n").trimmingCharacters(in: .newlines)
+            if !joined.isEmpty { blocks.append(.quote(joined)) }
+            quoteLines.removeAll(keepingCapacity: true)
+        }
+
+        var i = 0
+        while i < lines.count {
+            let line = lines[i]
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+
+            if trimmed.isEmpty {
+                flushParagraph()
+                flushQuote()
+                i += 1
+                continue
+            }
+
+            if isHorizontalRule(trimmed) {
+                flushParagraph()
+                flushQuote()
+                blocks.append(.rule)
+                i += 1
+                continue
+            }
+
+            // Markdown table: header + separator + rows
+            if trimmed.contains("|"), i + 1 < lines.count, isTableSeparator(lines[i + 1]) {
+                flushParagraph()
+                flushQuote()
+                let headers = splitTableRow(trimmed)
+                i += 2
+                var rows: [[String]] = []
+                while i < lines.count {
+                    let rowLine = lines[i].trimmingCharacters(in: .whitespaces)
+                    if rowLine.isEmpty || !rowLine.contains("|") { break }
+                    rows.append(splitTableRow(rowLine))
+                    i += 1
+                }
+                blocks.append(.table(headers: headers, rows: rows))
+                continue
+            }
+
+            // Blockquote
+            if trimmed.hasPrefix("> ") || trimmed == ">" {
+                flushParagraph()
+                let content = trimmed == ">" ? "" : String(trimmed.dropFirst(2))
+                quoteLines.append(content)
+                i += 1
+                continue
+            } else if !quoteLines.isEmpty {
+                flushQuote()
+            }
+
+            // Headings (# to ######)
+            let hashes = trimmed.prefix(while: { $0 == "#" }).count
+            if (1...6).contains(hashes), trimmed.dropFirst(hashes).first == " " {
+                flushParagraph()
+                let title = String(trimmed.dropFirst(hashes + 1)).trimmingCharacters(in: .whitespaces)
+                blocks.append(.heading(level: hashes, text: title))
+                i += 1
+                continue
+            }
+
+            // Unordered list item (- , * , • )
+            if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") || trimmed.hasPrefix("• ") {
+                flushParagraph()
+                let content = String(trimmed.dropFirst(2)).trimmingCharacters(in: .whitespaces)
+                blocks.append(.unorderedItem(content))
+                i += 1
+                continue
+            }
+
+            // Ordered list item (1. , 2. )
+            if let ordered = parseOrderedPrefix(trimmed) {
+                flushParagraph()
+                blocks.append(.orderedItem(number: ordered.number, text: ordered.rest))
+                i += 1
+                continue
+            }
+
+            paragraphLines.append(line)
+            i += 1
+        }
+
+        flushParagraph()
+        flushQuote()
+        return blocks
+    }
+
+    private func spacing(before index: Int, in blocks: [Block]) -> CGFloat {
+        guard index > 0 else { return 0 }
+        let prev = blocks[index - 1]
+        let curr = blocks[index]
+        switch (prev, curr) {
+        case (_, .heading(let level, _)):
+            return level <= 2 ? 16 : 12
+        case (.heading, _):
+            return 5
+        case (.unorderedItem, .unorderedItem), (.orderedItem, .orderedItem):
+            return 5.5
+        case (.rule, _), (_, .rule):
+            return 10
+        default:
+            return 10
+        }
+    }
+
+    var body: some View {
+        let blocks = parseBlocks(text)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(blocks.indices, id: \.self) { index in
+                let topGap = spacing(before: index, in: blocks)
+                blockView(blocks[index])
+                    .padding(.top, topGap)
+            }
+        }
+        .foregroundStyle(Color.duskText)
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func blockView(_ block: Block) -> some View {
+        switch block {
+        case .heading(let level, let title):
+            Text(rich(title, size: level <= 2 ? h2Size : h3Size, baseWeight: .semibold))
+                .font(.system(size: level <= 2 ? h2Size : h3Size, weight: .semibold))
+                .tracking(level <= 2 ? -0.2 : -0.1)
+                .lineSpacing(2.5)
+                .foregroundStyle(Color.duskText)
+        case .paragraph(let content):
+            Text(rich(content, size: bodySize))
+                .font(.system(size: bodySize))
+                .lineSpacing(4.2)
+                .foregroundStyle(Color.duskText)
+        case .unorderedItem(let content):
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text("•")
+                    .font(.system(size: bodySize, weight: .semibold))
+                    .foregroundStyle(Color.duskInk.opacity(0.62))
+                    .frame(width: 11, alignment: .center)
+                Text(rich(content, size: bodySize))
+                    .font(.system(size: bodySize))
+                    .lineSpacing(4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        case .orderedItem(let number, let content):
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(number).")
+                    .font(.system(size: bodySize - 1, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.duskMuted)
+                    .frame(minWidth: 18, alignment: .trailing)
+                Text(rich(content, size: bodySize))
+                    .font(.system(size: bodySize))
+                    .lineSpacing(4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        case .quote(let content):
+            Text(rich(content, size: quoteSize))
+                .font(.system(size: quoteSize))
+                .lineSpacing(3.8)
+                .foregroundStyle(Color.duskMuted)
+                .padding(.vertical, 2)
+                .padding(.leading, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.duskInk.opacity(0.32))
+                        .frame(width: 2.5)
+                }
+                .padding(.vertical, 2)
+        case .rule:
+            Rectangle()
+                .fill(Color.duskLine)
+                .frame(height: 1)
+                .padding(.vertical, 2)
+        case .table(let headers, let rows):
+            let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+            ScrollView(.horizontal, showsIndicators: false) {
+                Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 0) {
+                    GridRow {
+                        ForEach(headers.indices, id: \.self) { col in
+                            Text(rich(headers[col], size: tableSize, baseWeight: .semibold))
+                                .font(.system(size: tableSize, weight: .semibold))
+                                .foregroundStyle(Color.duskText)
+                                .padding(.vertical, 8)
+                        }
+                    }
+                    ForEach(rows.indices, id: \.self) { r in
+                        GridRow {
+                            ForEach(headers.indices, id: \.self) { col in
+                                let value = col < rows[r].count ? rows[r][col] : ""
+                                Text(rich(value, size: tableSize))
+                                    .font(.system(size: tableSize))
+                                    .foregroundStyle(Color.duskMuted)
+                                    .padding(.vertical, 7)
+                            }
+                        }
+                        .overlay(alignment: .top) {
+                            Rectangle().fill(Color.duskLine).frame(height: 1)
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 2)
+            }
+            .background(Color.duskSurface.opacity(0.65), in: shape)
+            .overlay(shape.strokeBorder(Color.duskLine, lineWidth: 1))
+        }
     }
 }

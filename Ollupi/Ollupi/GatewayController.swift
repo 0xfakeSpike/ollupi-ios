@@ -10,6 +10,8 @@ import OllupiProtocol
 @Observable
 @MainActor
 final class GatewayController {
+    static let draftThreadID = "__draft__"
+
     private(set) var state: GatewaySession.State = .disconnected
     private(set) var serverInfo: GatewayClient.ServerInfoView?
     var lastError: String?
@@ -19,6 +21,8 @@ final class GatewayController {
     var agentError: String?
     private(set) var startingAgent = false
     private var agentRequest: (text: String, id: String, thread: ThreadRow?)?
+    private var draftWorkspaceID: String?
+    private var draftRequest: (text: String, connection: String?, id: String)?
     private var pendingSettings: ConnectionSettings?
     private var sending: Set<String> = []
     private var retries: [String: (text: String, connection: String?, id: String)] = [:]
@@ -585,17 +589,11 @@ final class GatewayController {
         }
     }
 
-    func newThread() async {
-        guard let client else { return }
-        let workspaceId = threadList.selectedWorkspaceId
-        do {
-            let result = try await client.threadStart(workspaceId: workspaceId)
-            guard self.client === client else { return }
-            threadList.upsert(result.thread)
-            await openThread(result.thread.id)
-        } catch {
-            lastError = "New thread failed: \(error.localizedDescription)"
-        }
+    func newThread() {
+        draftWorkspaceID = threadList.selectedWorkspaceId
+        draftRequest = nil
+        threadDetail.reset()
+        path = [Self.draftThreadID]
     }
 
     func loadOlderItems(in threadDetail: ThreadDetailStore) async {
@@ -622,11 +620,43 @@ final class GatewayController {
     func isSending(_ id: String) -> Bool { sending.contains(id) }
 
     func send(text: String, threadId: String, in detail: ThreadDetailStore) async {
-        guard let client, isConnected, detail.threadId == threadId else { return }
+        guard let client, isConnected else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, sending.insert(threadId).inserted else { return }
         defer { sending.remove(threadId) }
         let connection = detail.chosenConnection
+        if threadId == Self.draftThreadID {
+            let key: String
+            if let previous = draftRequest, previous.text == trimmed, previous.connection == connection {
+                key = previous.id
+            } else {
+                key = UUID().uuidString.lowercased()
+            }
+            draftRequest = (trimmed, connection, key)
+            let start = ContinuousClock.now
+            do {
+                let row = try await client.startConversation(
+                    workspaceID: draftWorkspaceID,
+                    id: key,
+                    text: trimmed,
+                    connection: connection
+                )
+                guard self.client === client else { return }
+                sendMS = start.elapsedMS
+                draftRequest = nil
+                threadList.upsert(row)
+                if drafts[threadId] == text { drafts[threadId] = nil }
+                if detail.chosenConnection == connection { detail.chosenConnection = nil }
+                if path.last == Self.draftThreadID {
+                    path = [row.id]
+                    await threadDetail.load(client: client, threadId: row.id)
+                }
+            } catch {
+                if self.client === client { lastError = "发送失败，草稿已保留：\(error.localizedDescription)" }
+            }
+            return
+        }
+        guard detail.threadId == threadId else { return }
         let previous = retries[threadId]
         let key: String
         if let previous, previous.text == text, previous.connection == connection { key = previous.id }

@@ -16,22 +16,26 @@ struct ThreadDetailView: View {
     @State private var loadingOlder = false
     let detail: ThreadDetailStore
 
+    private var isDraft: Bool {
+        threadID == GatewayController.draftThreadID
+    }
+
     private var isRadar: Bool {
-        detail.thread?.role == .radarMainAgent
+        !isDraft && detail.thread?.role == .radarMainAgent
     }
 
     private var isAgent: Bool {
         if detail === controller.agentDetail { return true }
-        guard let thread = detail.thread else { return false }
+        guard !isDraft, let thread = detail.thread else { return false }
         return controller.isHub(thread.workspaceId)
     }
 
     var body: some View {
-        let approval = controller.approvals(forThreadId: threadID).first
-        let input = controller.pendingInputs(forThreadId: threadID).first
+        let approval = isDraft ? nil : controller.approvals(forThreadId: threadID).first
+        let input = isDraft ? nil : controller.pendingInputs(forThreadId: threadID).first
         let pinned = Set([approval?.itemId, input?.itemId].compactMap { $0 })
-        let messages = ConversationEntry.visibleItems(detail.items, pinnedRequestIDs: pinned)
-        let empty = messages.isEmpty && !detail.hasMore && detail.activeTurn == nil && pinned.isEmpty
+        let entries = isDraft ? [] : ConversationEntry.timeline(detail.items)
+        let empty = isDraft || (entries.isEmpty && !detail.hasMore && detail.activeTurn == nil && pinned.isEmpty)
         VStack(spacing: 0) {
             if detail === controller.agentDetail {
                 HStack(spacing: 8) {
@@ -68,7 +72,7 @@ struct ThreadDetailView: View {
                         Text("写下你的想法，或直接提问。")
                     }
                 } else { Spacer() }
-            } else { timeline(messages) }
+            } else { timeline(entries, pinned: pinned) }
             if !pinned.isEmpty || (detail.activeTurn != nil && !detail.showingCache) {
                 HStack(spacing: 8) {
                     if let approval {
@@ -96,7 +100,7 @@ struct ThreadDetailView: View {
             }
             Composer(isAgent: isAgent, focus: $focused, text: Binding(get: { controller.drafts[threadID] ?? "" }, set: { controller.drafts[threadID] = $0 }),
                      sending: controller.isSending(threadID),
-                     ready: controller.isConnected && !detail.isLoading && detail.thread != nil) {
+                     ready: controller.isConnected && (isDraft || (!detail.isLoading && detail.thread != nil))) {
                 let text = controller.drafts[threadID] ?? ""
                 following = true
                 Task { await controller.send(text: text, threadId: threadID, in: detail) }
@@ -152,7 +156,7 @@ struct ThreadDetailView: View {
     @ViewBuilder
     private var modelMenu: some View {
         let inherited = detail.inheritedConnection ?? controller.models?.default
-        if detail.thread != nil, let connection = detail.chosenConnection ?? inherited, !connection.isEmpty {
+        if (isDraft || detail.thread != nil), let connection = detail.chosenConnection ?? inherited, !connection.isEmpty {
             let choices = controller.models?.data ?? []
             let current = choices.first { $0.connection == connection }
             let name = current?.name ?? connection
@@ -191,10 +195,10 @@ struct ThreadDetailView: View {
         }
     }
 
-    private func timeline(_ messages: [ItemRow]) -> some View {
+    private func timeline(_ entries: [ConversationEntry], pinned: Set<String>) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 20) {
+                LazyVStack(alignment: .leading, spacing: 16) {
                     if detail.hasMore {
                         Button(loadingOlder ? "加载中…" : "加载更早的消息") {
                             loadingOlder = true
@@ -203,11 +207,18 @@ struct ThreadDetailView: View {
                         }.font(.footnote.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
                             .disabled(loadingOlder || detail.isLoading)
                     }
-                    ForEach(messages) { item in
-                        ItemRowView(item: item, isAgent: isAgent, isRadar: isRadar)
+                    ForEach(entries) { entry in
+                        switch entry {
+                        case .message(let item):
+                            if !pinned.contains(item.id) {
+                                ItemRowView(item: item, isAgent: isAgent, isRadar: isRadar)
+                            }
+                        case .activity(let slice):
+                            ActivityFoldRow(items: Array(slice))
+                        }
                     }
                     Color.clear.frame(height: 1).id("timeline-bottom")
-                }.padding(.horizontal, 20).padding(.top, 18)
+                }.padding(.horizontal, 16).padding(.top, 14)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -223,10 +234,10 @@ struct ThreadDetailView: View {
             .onChange(of: focused) { _, editing in
                 if editing && following { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
             }
-            .onChange(of: messages.last?.id) { _, _ in
+            .onChange(of: entries.last?.id) { _, _ in
                 if following && !reading { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
             }
-            .onChange(of: messages.last?.type == .agentMessage ? messages.last?.text?.utf8.count : nil) { _, _ in
+            .onChange(of: detail.items.last?.type == .agentMessage ? detail.items.last?.text?.utf8.count : nil) { _, _ in
                 if following && !reading { proxy.scrollTo("timeline-bottom", anchor: .bottom) }
             }
             .overlay(alignment: .bottomTrailing) {

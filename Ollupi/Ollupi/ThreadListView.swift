@@ -83,8 +83,7 @@ struct ThreadListView: View {
     private func create() {
         guard !creating, controller.isConnected else { return }
         searching = false
-        creating = true
-        Task { await controller.newThread(); creating = false }
+        controller.newThread()
     }
 
     private func conversationBar(_ name: String) -> some View {

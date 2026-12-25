@@ -385,8 +385,8 @@ public actor GatewayClient {
         }
     }
 
-    public func startConversation(workspaceID: String, id: String, text: String) async throws -> ThreadRow {
-        let first = TurnStartParams(input: [UserInput(text: text, type: "text")], threadId: id)
+    public func startConversation(workspaceID: String?, id: String, text: String, connection: String? = nil) async throws -> ThreadRow {
+        let first = TurnStartParams(connection: connection, input: [UserInput(text: text, type: "text")], threadId: id)
         let result: ThreadResult = try await request(
             MethodsName.threadStart, params: ThreadStartParams(firstMessage: first, workspaceId: workspaceID)
         )
