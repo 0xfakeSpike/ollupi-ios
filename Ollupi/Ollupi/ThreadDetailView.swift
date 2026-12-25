@@ -234,7 +234,7 @@ struct ThreadDetailView: View {
             Menu {
                 Text("下一轮模型 · \(name)")
                 if let inherited {
-                    Button("沿用会话模型 · \(inherited)") { detail.chosenConnection = nil }
+                    Button("沿用对话模型 · \(inherited)") { detail.chosenConnection = nil }
                     Divider()
                 }
                 ForEach(choices, id: \.connection) { model in
@@ -350,7 +350,10 @@ struct Composer: View {
                 .padding(.leading, 14)
                 .padding(.vertical, 9)
                 .frame(minHeight: 38)
-            Button(action: onSend) {
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                onSend()
+            } label: {
                 Group {
                     if sending {
                         ProgressView().controlSize(.mini).tint(Color.duskOnInk)

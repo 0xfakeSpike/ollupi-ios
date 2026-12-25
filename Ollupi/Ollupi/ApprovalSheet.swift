@@ -42,8 +42,13 @@ struct ApprovalSheet: View {
                     VStack(spacing: 8) {
                         ForEach(decisions, id: \.self) { decision in
                             Button {
-                                if decision == .acceptAlways { confirmAlways = true }
-                                else { onRespond(decision) }
+                                if decision == .acceptAlways {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    confirmAlways = true
+                                } else {
+                                    UINotificationFeedbackGenerator().notificationOccurred(decision == .decline ? .warning : .success)
+                                    onRespond(decision)
+                                }
                             } label: {
                                 Text(decisionLabel(decision))
                                     .font(.headline)

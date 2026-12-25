@@ -167,6 +167,7 @@ struct ActivityFoldRow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(expanded ? "已展开" : "已折叠")
 
                 if expanded {
                     VStack(alignment: .leading, spacing: 8) {
@@ -350,6 +351,9 @@ private struct WorkspaceMediaView: View {
             guard !isRemoteURL else { return }
             await loadWorkspaceMedia()
         }
+        .onDisappear {
+            videoPlayer?.pause()
+        }
     }
 
     private var placeholder: some View {
@@ -433,6 +437,7 @@ private struct AgentReportRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityValue(expanded ? "已展开" : "已折叠")
 
             if expanded {
                 VStack(alignment: .leading, spacing: 6) {
@@ -514,6 +519,7 @@ private struct CopyReply: View {
                 .contentShape(Rectangle())
         }.foregroundStyle(copied ? Color.duskInk : Color.secondary)
             .accessibilityLabel(copied ? "已复制" : "复制回答")
+            .sensoryFeedback(.success, trigger: copied) { _, isCopied in isCopied }
             .task(id: copied) {
                 guard copied else { return }
                 try? await Task.sleep(for: .seconds(2))

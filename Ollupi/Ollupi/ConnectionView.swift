@@ -38,7 +38,11 @@ struct ConnectionView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         field(.address, "服务器地址", icon: "globe") {
                             TextField("gateway.example.com", text: $form.address)
-                                .keyboardType(.URL).focused($focused, equals: .address)
+                                .keyboardType(.URL)
+                                .textContentType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .focused($focused, equals: .address)
                                 .submitLabel(.next).onSubmit { focused = .token }
                                 .onChange(of: form.address) { _, new in
                                     if !savedAddress.isEmpty && new != savedAddress {
@@ -53,6 +57,9 @@ struct ConnectionView: View {
                         field(.token, "用户令牌", icon: "key") {
                             HStack(spacing: 8) {
                                 SecureField("输入桌面端使用的 Token", text: $form.token)
+                                    .textContentType(.password)
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
                                     .focused($focused, equals: .token)
                                     .submitLabel(access ? .next : .done).onSubmit { focused = access ? .id : nil }
                                 Button {
@@ -86,11 +93,16 @@ struct ConnectionView: View {
                             Divider().padding(.leading, 36)
                             field(.id, "Client ID", icon: "person.text.rectangle") {
                                 TextField("输入 Client ID", text: $form.clientID)
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
                                     .focused($focused, equals: .id).submitLabel(.next).onSubmit { focused = .secret }
                             }
                             Divider().padding(.leading, 36)
                             field(.secret, "Client Secret", icon: "lock") {
                                 SecureField("输入 Client Secret", text: $form.secret)
+                                    .textContentType(.password)
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
                                     .focused($focused, equals: .secret).submitLabel(.done)
                             }
                         }
