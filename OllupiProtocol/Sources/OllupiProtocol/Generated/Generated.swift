@@ -3,7 +3,7 @@
 //   swift run -c release OllupiProtocolCodegen \
 //     contract/protocol.schema.json Sources/OllupiProtocol/Generated/Generated.swift
 //
-// Contract sha256: 1bf36b5e30121d824f09d94b98c1a40afacb40f9d07f4772cea67167c4c8053c
+// Contract sha256: 3cf36080a15d8579982a8f4cdbf0e9206511ad1d5d6bc1264202434185fe428f
 
 import Foundation
 
@@ -3389,6 +3389,7 @@ public struct PresenceSummaryResult: Codable, Hashable, Sendable {
 public enum PreviewKind: String, Codable, Hashable, Sendable, CaseIterable {
     case text
     case image
+    case video
     case pdf
     case binary
 }
