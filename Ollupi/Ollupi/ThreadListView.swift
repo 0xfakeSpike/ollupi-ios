@@ -152,7 +152,8 @@ struct ThreadListView: View {
                         Button { query = ""; searching = true } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundStyle(Color.duskMuted)
-                                .frame(width: 36, height: 36)
+                                .frame(width: 40, height: 40)
+                                .contentShape(Rectangle())
                         }.accessibilityLabel("清空搜索")
                     }
                 }
@@ -160,10 +161,10 @@ struct ThreadListView: View {
                 .padding(.trailing, 4)
                 .frame(minHeight: 36)
                 .duskGlassChrome()
-                Button("取消") { searchOpen = false; query = "" }
+                Button("取消") { withAnimation(.snappy(duration: 0.22)) { searchOpen = false }; query = "" }
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Color.duskText)
-                    .frame(minWidth: 40, minHeight: 36)
+                    .frame(minWidth: 44, minHeight: 40)
             } else {
                 Button { workspacesOpen = true } label: {
                     HStack(spacing: 6) {
@@ -176,7 +177,7 @@ struct ThreadListView: View {
                             .truncationMode(.middle)
                             .foregroundStyle(Color.duskText)
                         Image(systemName: "chevron.down")
-                            .font(.caption2.weight(.bold))
+                            .font(.caption2.weight(.semibold))
                             .foregroundStyle(Color.duskMuted)
                     }
                     .padding(.horizontal, 12)
@@ -191,15 +192,15 @@ struct ThreadListView: View {
                         Image(systemName: "line.3.horizontal")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Color.duskText)
-                            .frame(width: 36, height: 34)
+                            .frame(width: 40, height: 40)
                             .contentShape(Rectangle())
                     }
                     .accessibilityLabel("工作区列表")
-                    Button { searchOpen = true } label: {
+                    Button { withAnimation(.snappy(duration: 0.22)) { searchOpen = true } } label: {
                         Image(systemName: "magnifyingglass")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Color.duskText)
-                            .frame(width: 36, height: 34)
+                            .frame(width: 40, height: 40)
                             .contentShape(Rectangle())
                     }
                     .accessibilityLabel("搜索对话")

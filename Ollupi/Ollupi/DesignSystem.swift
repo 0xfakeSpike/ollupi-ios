@@ -79,21 +79,36 @@ struct DuskGround: View {
 /// Paired with `EdgeFadeMask` so scrolled text never clashes behind pills.
 struct GlassChromeModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     var cornerRadius: CGFloat? = nil
 
     func body(content: Content) -> some View {
         let shadowOpacity = scheme == .dark ? 0.28 : 0.06
         if let cornerRadius {
             let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .overlay(shape.strokeBorder(Color.duskLine, lineWidth: 0.8))
-                .shadow(color: .black.opacity(shadowOpacity), radius: 10, y: 3)
+            if reduceTransparency {
+                content
+                    .background(Color.duskCard, in: shape)
+                    .overlay(shape.strokeBorder(Color.duskLine, lineWidth: 0.8))
+                    .shadow(color: .black.opacity(shadowOpacity), radius: 10, y: 3)
+            } else {
+                content
+                    .background(.ultraThinMaterial, in: shape)
+                    .overlay(shape.strokeBorder(Color.duskLine, lineWidth: 0.8))
+                    .shadow(color: .black.opacity(shadowOpacity), radius: 10, y: 3)
+            }
         } else {
-            content
-                .background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.duskLine, lineWidth: 0.8))
-                .shadow(color: .black.opacity(shadowOpacity), radius: 10, y: 3)
+            if reduceTransparency {
+                content
+                    .background(Color.duskCard, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.duskLine, lineWidth: 0.8))
+                    .shadow(color: .black.opacity(shadowOpacity), radius: 10, y: 3)
+            } else {
+                content
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.duskLine, lineWidth: 0.8))
+                    .shadow(color: .black.opacity(shadowOpacity), radius: 10, y: 3)
+            }
         }
     }
 }

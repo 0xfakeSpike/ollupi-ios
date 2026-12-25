@@ -163,7 +163,7 @@ struct ActivityFoldRow: View {
                             .lineLimit(1)
                         Spacer(minLength: 0)
                     }
-                    .frame(minHeight: 30)
+                    .frame(minHeight: 40)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -174,12 +174,13 @@ struct ActivityFoldRow: View {
                             stepRow(step)
                         }
                     }
-                    .padding(.leading, 12)
-                    .overlay(alignment: .leading) {
-                        Rectangle()
-                            .fill(Color.duskLine)
-                            .frame(width: 1.5)
-                    }
+                        .padding(.leading, 12)
+                        .overlay(alignment: .leading) {
+                            Rectangle()
+                                .fill(Color.duskLine)
+                                .frame(width: 1.5)
+                        }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
         }
@@ -268,11 +269,36 @@ private struct WorkspaceMediaView: View {
                     AsyncImage(url: url) { phase in
                         switch phase {
                         case .success(let image):
-                            image
-                                .resizable()
-                                .scaledToFit()
-                                .frame(maxHeight: 280)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            Button {
+                                expanded = true
+                            } label: {
+                                image
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(maxHeight: 280)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .accessibilityLabel(labelText)
+                            }
+                            .buttonStyle(.plain)
+                            .sheet(isPresented: $expanded) {
+                                NavigationStack {
+                                    ScrollView([.horizontal, .vertical]) {
+                                        image
+                                            .resizable()
+                                            .scaledToFit()
+                                            .padding()
+                                            .accessibilityLabel(labelText)
+                                    }
+                                    .background(Color.duskGround)
+                                    .navigationTitle(labelText)
+                                    .navigationBarTitleDisplayMode(.inline)
+                                    .toolbar {
+                                        ToolbarItem(placement: .confirmationAction) {
+                                            Button("完成") { expanded = false }
+                                        }
+                                    }
+                                }
+                            }
                         case .failure:
                             failureView
                         default:
@@ -289,6 +315,7 @@ private struct WorkspaceMediaView: View {
                         .scaledToFit()
                         .frame(maxHeight: 280)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .accessibilityLabel(labelText)
                 }
                 .buttonStyle(.plain)
                 .sheet(isPresented: $expanded) {
@@ -402,7 +429,7 @@ private struct AgentReportRow: View {
                         .foregroundStyle(failed ? Color.duskAccent : Color.duskMuted)
                     Spacer(minLength: 0)
                 }
-                .frame(minHeight: 30)
+                .frame(minHeight: 40)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -481,7 +508,10 @@ private struct CopyReply: View {
             copied = true
         } label: {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                .font(.caption).frame(width: 30, height: 24).contentShape(Rectangle())
+                .font(.caption)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 44, height: 36)
+                .contentShape(Rectangle())
         }.foregroundStyle(copied ? Color.duskInk : Color.secondary)
             .accessibilityLabel(copied ? "已复制" : "复制回答")
             .task(id: copied) {

@@ -319,9 +319,13 @@ struct ThreadDetailView: View {
                     } label: {
                         Image(systemName: "arrow.down").frame(width: 44, height: 44)
                             .background(.regularMaterial, in: Circle()).shadow(color: .black.opacity(0.12), radius: 5)
-                    }.accessibilityLabel("回到最新消息").padding()
+                    }
+                    .accessibilityLabel("回到最新消息")
+                    .padding()
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
                 }
             }
+            .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: following)
         }
     }
 }
@@ -358,11 +362,13 @@ struct Composer: View {
                 }
                 .frame(width: 32, height: 32)
                 .background(canSend ? Color.duskInk : Color.duskSurface, in: Circle())
+                .scaleEffect(canSend ? 1 : 0.94)
+                .animation(.snappy(duration: 0.18), value: canSend)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
             }
             .accessibilityLabel("发送消息")
             .disabled(!canSend)
-            .padding(.trailing, 5)
-            .padding(.bottom, 5)
         }
         .background(Color.duskCard, in: shape)
         .overlay(shape.strokeBorder(focus.wrappedValue ? Color.duskInk.opacity(0.38) : Color.duskLine, lineWidth: 1))
