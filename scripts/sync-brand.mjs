@@ -40,17 +40,18 @@ copyFileSync(join(brand,'wordmark.svg'), join(wordmark,'wordmark.svg'))
 
 // iOS masks the full-bleed export of the same drawing used on macOS.
 const iconDir = join(catalog, 'AppIcon.appiconset')
-contents(iconDir, {images:[{idiom:'universal',platform:'ios',size:'1024x1024',filename:'AppIcon.png'}]})
-jobs.push({file:join(iconDir,'AppIcon.png'),width:1024,height:1024,opaque:true,
-  source:read('app-icon-dusk-square.svg')})
-image('Horizon',1260,360,svg('0 0 420 120',graphic('HORIZON')))
-image('Dragonfly',240,210,svg('-40 -30 80 70',graphic('DRAGONFLY')))
+contents(iconDir, {images:[
+  {idiom:'universal',platform:'ios',size:'1024x1024',filename:'AppIcon.png'},
+  {appearances:[{appearance:'luminosity',value:'dark'}],idiom:'universal',platform:'ios',size:'1024x1024',filename:'AppIcon-Dark.png'},
+  {appearances:[{appearance:'luminosity',value:'tinted'}],idiom:'universal',platform:'ios',size:'1024x1024',filename:'AppIcon-Tinted.png'},
+]})
+jobs.push({file:join(iconDir,'AppIcon.png'),width:1024,height:1024,opaque:true,source:read('app-icon-dusk-square.svg')})
+jobs.push({file:join(iconDir,'AppIcon-Dark.png'),width:1024,height:1024,opaque:true,source:read('app-icon-dusk-dark-square.svg')})
+jobs.push({file:join(iconDir,'AppIcon-Tinted.png'),width:1024,height:1024,opaque:true,source:read('app-icon-dusk-tinted-square.svg')})
 // Paper is an iOS background asset, independent of the brand exports.
-for (const pose of ['listen','rest','sniff']) {
-  const paths = read('poses/wolf-' + pose + '.svg').replace(/^<svg[^>]*>/,'').split('</svg>')[0]
-  const figure = (ink,cut) => svg('-14 -12 128 128', '<g fill="' + ink + '" style="--cut:' + cut + '">' + paths + '</g>' + graphic('POSE_GRASS'))
-  image('Wolf-' + pose,384,384,figure('#3d3768','#fbf9f6'),figure('#d6ccf6','#1b1925'))
-}
+const restPaths = read('poses/wolf-rest.svg').replace(/^<svg[^>]*>/,'').split('</svg>')[0]
+const restFigure = (ink,cut) => svg('-14 -12 128 128', '<g fill="' + ink + '" style="--cut:' + cut + '">' + restPaths + '</g>')
+image('Wolf-rest',384,384,restFigure('#3d3768','#fbf9f6'),restFigure('#d6ccf6','#1b1925'))
 
 const temp = mkdtempSync(join(tmpdir(), 'dusk-'))
 try {

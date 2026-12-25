@@ -14,13 +14,25 @@ import OllupiProtocol
 // MARK: - Colour
 
 extension Color {
-    fileprivate static func theme(_ light: UInt32, _ dark: UInt32, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1) -> Color {
+    fileprivate static func theme(
+        _ light: UInt32,
+        _ dark: UInt32,
+        highLight: UInt32? = nil,
+        highDark: UInt32? = nil,
+        lightAlpha: CGFloat = 1,
+        darkAlpha: CGFloat = 1,
+        highLightAlpha: CGFloat? = nil,
+        highDarkAlpha: CGFloat? = nil
+    ) -> Color {
         Color(uiColor: UIColor { traits in
-            let value = traits.userInterfaceStyle == .dark ? dark : light
+            let isDark = traits.userInterfaceStyle == .dark
+            let isHigh = traits.accessibilityContrast == .high
+            let value = isDark ? (isHigh ? (highDark ?? dark) : dark) : (isHigh ? (highLight ?? light) : light)
+            let alpha = isDark ? (isHigh ? (highDarkAlpha ?? darkAlpha) : darkAlpha) : (isHigh ? (highLightAlpha ?? lightAlpha) : lightAlpha)
             return UIColor(red: CGFloat((value >> 16) & 255) / 255,
                            green: CGFloat((value >> 8) & 255) / 255,
                            blue: CGFloat(value & 255) / 255,
-                           alpha: traits.userInterfaceStyle == .dark ? darkAlpha : lightAlpha)
+                           alpha: alpha)
         })
     }
 
@@ -30,13 +42,12 @@ extension Color {
     static let duskBubble = theme(0xebe7f0, 0x282438)
     static let duskGround = theme(0xebe8f0, 0x111019)
     static let duskSurface = theme(0xece8ef, 0x232030)
-    static let duskLine = theme(0x26222f, 0xece8f4, lightAlpha: 0.085, darkAlpha: 0.09)
-    static let duskText = theme(0x26222f, 0xece8f4)
-    static let duskMuted = theme(0x504a5b, 0xb6b0c4)
-    static let duskInk = theme(0x3d3768, 0xd6ccf6)
+    static let duskLine = theme(0x26222f, 0xece8f4, lightAlpha: 0.085, darkAlpha: 0.09, highLightAlpha: 0.22, highDarkAlpha: 0.24)
+    static let duskText = theme(0x26222f, 0xece8f4, highLight: 0x16131c, highDark: 0xffffff)
+    static let duskMuted = theme(0x504a5b, 0xb6b0c4, highLight: 0x342f3d, highDark: 0xd8d2e6)
+    static let duskInk = theme(0x3d3768, 0xd6ccf6, highLight: 0x26204d, highDark: 0xe9e3ff)
     static let duskOnInk = theme(0xf6f3fb, 0x1d1830)
-    static let duskAccent = theme(0xa63d24, 0xf2947a)
-    static let duskRadar = theme(0xe3dce6, 0x2d2633)
+    static let duskAccent = theme(0xa63d24, 0xf2947a, highLight: 0x852b16, highDark: 0xffb39e)
     static let duskLilac = theme(0xdfd9ec, 0x2a263d)
     static let duskPeach = theme(0xf9e2d8, 0x3b2626)
     static let duskBlue = theme(0xd7e0ec, 0x222a3a)

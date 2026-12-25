@@ -153,6 +153,6 @@ struct OllupiWordmark: View {
     let width: CGFloat
     var body: some View {
         Image("Wordmark").resizable().scaledToFit().frame(width: width)
-            .foregroundStyle(Color.duskText).accessibilityLabel("Ollupi")
+            .foregroundStyle(.primary).accessibilityLabel("Ollupi")
     }
 }
