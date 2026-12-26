@@ -181,33 +181,21 @@ struct ThreadListView: View {
                             .foregroundStyle(Color.duskMuted)
                     }
                     .padding(.horizontal, 12)
-                    .frame(minHeight: 36)
+                    .frame(minHeight: 44)
                     .duskGlassChrome()
                 }
                 .accessibilityLabel("切换工作区")
                 .accessibilityValue(name)
                 Spacer(minLength: 0)
-                HStack(spacing: 0) {
-                    Button { workspacesOpen = true } label: {
-                        Image(systemName: "line.3.horizontal")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Color.duskText)
-                            .frame(width: 40, height: 40)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("工作区列表")
-                    Button { withAnimation(.snappy(duration: 0.22)) { searchOpen = true } } label: {
-                        Image(systemName: "magnifyingglass")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Color.duskText)
-                            .frame(width: 40, height: 40)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("搜索对话")
+                Button { withAnimation(.snappy(duration: 0.22)) { searchOpen = true } } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Color.duskText)
+                        .frame(width: 44, height: 44)
+                        .duskGlassChrome()
+                        .contentShape(Circle())
                 }
-                .padding(.horizontal, 3)
-                .frame(minHeight: 36)
-                .duskGlassChrome()
+                .accessibilityLabel("搜索对话")
             }
         }
         .buttonStyle(.plain)
@@ -445,6 +433,7 @@ struct AgentHome: View {
             Spacer(minLength: 12)
             VStack(spacing: 16) {
                 VStack(spacing: 6) {
+                    if !focused { PlayfulWolf(size: 94) }
                     Text("今天想做点什么？")
                         .font(.title3.weight(.bold))
                         .foregroundStyle(Color.duskText)
@@ -511,127 +500,6 @@ struct AgentHome: View {
     }
 }
 
-/// Clean borderless Settings tab inspired by calm native iOS hierarchy.
-struct SettingsTab: View {
-    @Environment(GatewayController.self) private var controller
-    @State private var diagnostics = false
-    @State private var confirmDisconnect = false
-
-    private var appVersion: String {
-        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
-        return build.isEmpty ? short : "\(short) (\(build))"
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    // Header connection card-free summary
-                VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 8) {
-                            Circle()
-                                .fill(controller.isConnected ? Color.green.opacity(0.85) : Color.duskAccent)
-                                .frame(width: 9, height: 9)
-                            Text(controller.isConnected ? "已连接桌面端" : "未连接")
-                                .font(.title3.weight(.bold))
-                                .foregroundStyle(Color.duskText)
-                        }
-                        Text(controller.connectionLabel)
-                            .font(.subheadline)
-                            .foregroundStyle(Color.duskMuted)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
-                    .padding(.top, 8)
-
-                    settingsSection("连接与诊断") {
-                        settingsRow(icon: "arrow.clockwise", title: "刷新对话与状态") {
-                            Task { await controller.refresh() }
-                        }
-                        settingsRow(icon: "waveform.path.ecg", title: "网络诊断",
-                                    trailing: controller.probeMS.map { "\($0) ms" }) {
-                            diagnostics = true
-                        }
-                        settingsRow(icon: "rectangle.portrait.and.arrow.right", title: "断开连接",
-                                    tint: Color.duskAccent) {
-                            confirmDisconnect = true
-                        }
-                    }
-
-                    settingsSection("关于") {
-                        HStack(spacing: 14) {
-                            Image(systemName: "info.circle")
-                                .font(.body)
-                                .foregroundStyle(Color.duskMuted)
-                                .frame(width: 24)
-                            Text("版本")
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(Color.duskText)
-                            Spacer()
-                            Text(appVersion)
-                                .font(.subheadline)
-                                .monospacedDigit()
-                                .foregroundStyle(Color.duskMuted)
-                        }
-                        .frame(minHeight: 40)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
-                .frame(maxWidth: 640, alignment: .leading)
-                .frame(maxWidth: .infinity)
-            }
-            .background(Color.duskCanvas.ignoresSafeArea())
-            .navigationTitle("设置")
-            .navigationBarTitleDisplayMode(.inline)
-            .sheet(isPresented: $diagnostics) { ConnectionDiagnostics() }
-            .confirmationDialog("断开服务器连接？", isPresented: $confirmDisconnect, titleVisibility: .visible) {
-                Button("断开连接", role: .destructive) { Task { await controller.disconnect() } }
-                Button("取消", role: .cancel) {}
-            } message: { Text("登录信息、草稿和已缓存的对话仍保存在本机。") }
-        }
-    }
-
-    private func settingsSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.duskMuted)
-                .padding(.bottom, 4)
-            content()
-        }
-    }
-
-    private func settingsRow(icon: String, title: String, trailing: String? = nil, tint: Color? = nil,
-                             action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: icon)
-                    .font(.body)
-                    .foregroundStyle(tint ?? Color.duskMuted)
-                    .frame(width: 24)
-                Text(title)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(tint ?? Color.duskText)
-                Spacer()
-                if let trailing {
-                    Text(trailing)
-                        .font(.subheadline)
-                        .monospacedDigit()
-                        .foregroundStyle(Color.duskMuted)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.duskMuted.opacity(0.6))
-            }
-            .frame(minHeight: 40)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 struct SyncHint: View {
     let message: String
     @State private var slow = false
@@ -653,7 +521,7 @@ struct SyncHint: View {
     }
 }
 
-private struct ConnectionDiagnostics: View {
+struct ConnectionDiagnostics: View {
     @Environment(GatewayController.self) private var controller
     @Environment(\.dismiss) private var dismiss
     private func ms(_ value: Int?) -> String { value.map { "\($0) ms" } ?? "暂无" }

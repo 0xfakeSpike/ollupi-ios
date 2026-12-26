@@ -49,7 +49,8 @@ Hostnames such as `gateway.example.com` default to `wss://`, and `https://` conv
 
 ## Features
 
-- **Floating glass shell** — Three tabs (**对话** · **Super Agent** · **设置**), floating workspace pill with live connection status dot, grouped menu/search pill, top fade wash to prevent scroll overlap, and a detached bottom-right compose button.
+- **Floating glass shell** — Three tabs (**对话** · **Super Agent** · **设置**), floating workspace pill with live connection status dot, a separate search button, top fade wash to prevent scroll overlap, and a detached bottom-right compose button.
+- **Live Dusk Wolf** — The Super Agent tab draws the wolf from its 3D rig on-device. Tap to greet it, or drag over the wolf in Settings to turn its head. Settings also controls appearance and motion.
 - **Draft-first new conversations** — Tapping compose opens a local draft immediately with workspace and model selectors above the composer. The thread is created on the gateway only after you send the first message.
 - **Mobile-first reading & Markdown** — Compact Dusk typography (`15pt` body, Dynamic Type scaling), hanging-indent lists, styled blockquotes, dividers, horizontally scrollable tables, inline code pills, and compact code blocks.
 - **Collapsed reasoning & activity** — Reasoning streams, tool calls, and subagent reports (`agentReport`) fold into single-line disclosures by default. Approvals and questions stay visible above the composer and never fold away.
@@ -63,9 +64,9 @@ The app uses **Swift 6**, **SwiftUI**, and the local [OllupiProtocol](OllupiProt
 | Area | Entry points |
 | --- | --- |
 | Design system & glass chrome | [DesignSystem.swift](Ollupi/Ollupi/DesignSystem.swift) |
-| App shell & tabs | [OllupiApp.swift](Ollupi/Ollupi/OllupiApp.swift) |
+| App shell & tabs | [OllupiApp.swift](Ollupi/Ollupi/OllupiApp.swift), [AppTabs.swift](Ollupi/Ollupi/AppTabs.swift), [DuskWolf.swift](Ollupi/Ollupi/DuskWolf.swift) |
 | Connection & session | [ConnectionView.swift](Ollupi/Ollupi/ConnectionView.swift), [GatewayController.swift](Ollupi/Ollupi/GatewayController.swift) |
-| Inbox, workspaces & settings | [ThreadListView.swift](Ollupi/Ollupi/ThreadListView.swift), [ThreadListStore.swift](Ollupi/Ollupi/ThreadListStore.swift) |
+| Inbox, workspaces & settings | [ThreadListView.swift](Ollupi/Ollupi/ThreadListView.swift), [ThreadListStore.swift](Ollupi/Ollupi/ThreadListStore.swift), [SettingsTab.swift](Ollupi/Ollupi/SettingsTab.swift) |
 | Chat, composer & Markdown | [ThreadDetailView.swift](Ollupi/Ollupi/ThreadDetailView.swift), [ItemRowView.swift](Ollupi/Ollupi/ItemRowView.swift), [ThreadDetailStore.swift](Ollupi/Ollupi/ThreadDetailStore.swift) |
 | Approvals & questions | [ApprovalSheet.swift](Ollupi/Ollupi/ApprovalSheet.swift), [UserInputSheet.swift](Ollupi/Ollupi/UserInputSheet.swift) |
 

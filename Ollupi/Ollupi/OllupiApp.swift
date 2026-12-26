@@ -4,12 +4,14 @@ import OllupiProtocol
 @main
 struct OllupiApp: App {
     @State private var controller = GatewayController()
+    @AppStorage("appearance") private var appearance = AppAppearance.system
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .background(KeyboardDismissal())
                 .environment(controller)
+                .preferredColorScheme(appearance.scheme)
                 .task { controller.resumeSaved() }
                 .tint(.duskInk)
                 .environment(\.locale, Locale(identifier: "zh_CN"))
@@ -83,40 +85,29 @@ struct RootView: View {
         @Bindable var controller = controller
         Group {
             if controller.showsMainUI {
-                TabView {
-                    Tab("对话", systemImage: "bubble.left.and.bubble.right") {
-                        ConversationTab()
-                    }
-                    .badge(controller.threadList.waitingCount)
-                    Tab("Super Agent", image: "DuskTab") {
-                        AgentHome()
-                    }
-                    Tab("设置", systemImage: "gearshape") {
-                        SettingsTab()
-                    }
-                }
-                .safeAreaInset(edge: .top) {
-                    if !controller.isConnected {
-                        HStack(spacing: 12) {
-                            if case .failed = controller.state {
-                                Label("离线浏览", systemImage: "wifi.slash")
-                                Spacer()
-                                Button("重新连接") { controller.retryConnection() }
-                            } else {
-                                ProgressView().controlSize(.small)
-                                Text(controller.connectionLabel).lineLimit(2)
-                                Spacer()
+                AppTabs()
+                    .safeAreaInset(edge: .top) {
+                        if !controller.isConnected {
+                            HStack(spacing: 12) {
+                                if case .failed = controller.state {
+                                    Label("离线浏览", systemImage: "wifi.slash")
+                                    Spacer()
+                                    Button("重新连接") { controller.retryConnection() }
+                                } else {
+                                    ProgressView().controlSize(.small)
+                                    Text(controller.connectionLabel).lineLimit(2)
+                                    Spacer()
+                                }
+                                Button("断开") { Task { await controller.disconnect() } }
                             }
-                            Button("断开") { Task { await controller.disconnect() } }
+                            .font(.subheadline).foregroundStyle(Color.duskText)
+                            .padding(.horizontal, 20).frame(minHeight: 44)
+                            .background(Color.duskPeach.opacity(0.35))
                         }
-                        .font(.subheadline).foregroundStyle(Color.duskText)
-                        .padding(.horizontal, 20).frame(minHeight: 44)
-                        .background(Color.duskPeach.opacity(0.35))
                     }
-                }
-                .alert("Ollupi", isPresented: Binding(get: { controller.lastError != nil }, set: { if !$0 { controller.lastError = nil } })) {
-                    Button("好") { controller.lastError = nil }
-                } message: { Text(controller.lastError ?? "") }
+                    .alert("Ollupi", isPresented: Binding(get: { controller.lastError != nil }, set: { if !$0 { controller.lastError = nil } })) {
+                        Button("好") { controller.lastError = nil }
+                    } message: { Text(controller.lastError ?? "") }
             } else {
                 ConnectionView()
             }

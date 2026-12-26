@@ -19,20 +19,7 @@ function contents(dir, data) {
 contents(catalog, {})
 const emblem = join(catalog, 'DuskEmblem.imageset')
 contents(emblem, {images:[{filename:'mark-dusk.png', idiom:'universal', scale:'1x'}]})
-const mark = join(brand, 'png/mark-dusk-1024.png')
-copyFileSync(mark, join(emblem, 'mark-dusk.png'))
-
-// Tab bars use the image's intrinsic point size. Keep the full-color emblem at 30 pt.
-const tab = join(catalog, 'DuskTab.imageset')
-mkdirSync(tab, {recursive: true})
-const images = []
-for (const scale of [1, 2, 3]) {
-  const filename = `mark-dusk@${scale}x.png`
-  execFileSync('sips', ['-Z', String(30 * scale), mark, '--out', join(tab, filename)])
-  images.push({idiom: 'universal', scale: `${scale}x`, filename})
-}
-contents(tab, {images, properties: {'template-rendering-intent': 'original'}})
-
+copyFileSync(join(brand, 'png/mark-dusk-1024.png'), join(emblem, 'mark-dusk.png'))
 const wordmark = join(catalog,'Wordmark.imageset')
 contents(wordmark, {images:[{filename:'wordmark.svg',idiom:'universal'}], properties:{'preserves-vector-representation':true,'template-rendering-intent':'template'}})
 copyFileSync(join(brand,'wordmark.svg'), join(wordmark,'wordmark.svg'))
