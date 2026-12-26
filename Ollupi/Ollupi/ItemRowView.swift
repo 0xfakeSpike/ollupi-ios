@@ -15,7 +15,12 @@ struct ItemRowView: View {
             case .userMessage:
                 VStack(alignment: .trailing, spacing: 6) {
                     if item.sentByThreadId != nil {
-                        Label("Super Agent 代你发来", systemImage: "sparkles").font(.caption).foregroundStyle(Color.duskInk)
+                        Label {
+                            Text("Super Agent 代你发来")
+                        } icon: {
+                            OllupiMark(size: 18)
+                        }
+                        .font(.caption).foregroundStyle(Color.duskInk)
                     }
                     bubble(text: item.text ?? "", isUser: true)
                 }

@@ -34,7 +34,7 @@ Each [GitHub Release](https://github.com/ollupi/ollupi-ios/releases/latest) incl
 
 ```sh
 shasum -a 256 -c SHA256SUMS &&
-unzip Ollupi-iOS-1.0.14-arm64-simulator.zip &&
+unzip Ollupi-iOS-1.0.21-arm64-simulator.zip &&
 xcrun simctl install booted Ollupi.app &&
 xcrun simctl launch booted ai.ollupi.ios
 ```

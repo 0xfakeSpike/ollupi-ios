@@ -88,7 +88,7 @@ struct RootView: View {
                         ConversationTab()
                     }
                     .badge(controller.threadList.waitingCount)
-                    Tab("Super Agent", systemImage: "sparkles") {
+                    Tab("Super Agent", image: "DuskTab") {
                         AgentHome()
                     }
                     Tab("设置", systemImage: "gearshape") {

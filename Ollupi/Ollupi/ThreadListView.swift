@@ -311,8 +311,7 @@ struct ConversationTab: View {
                         detailView(for: id)
                     } else {
                         ContentUnavailableView {
-                            Image(decorative: "Wolf-rest")
-                                .resizable().scaledToFit().frame(width: 96, height: 96)
+                            OllupiMark(size: 96)
                             Text("选择一个对话").font(.title3.weight(.semibold))
                         } description: {
                             Text("从左侧列表打开对话，或点击右上角新建。")
@@ -443,15 +442,6 @@ struct AgentHome: View {
     private var welcome: some View {
         @Bindable var controller = controller
         return VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                OllupiMark(size: 22)
-                Text("Super Agent").font(.subheadline.weight(.semibold)).foregroundStyle(Color.duskText)
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: 500)
-            .padding(.horizontal, 14)
-            .padding(.top, 4)
-            .frame(minHeight: 38)
             Spacer(minLength: 12)
             VStack(spacing: 16) {
                 VStack(spacing: 6) {

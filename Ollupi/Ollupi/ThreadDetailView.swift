@@ -34,14 +34,9 @@ struct ThreadDetailView: View {
         let empty = isDraft || (entries.isEmpty && !detail.hasMore && detail.activeTurn == nil && pinned.isEmpty)
         VStack(spacing: 0) {
             if detail === controller.agentDetail {
-                HStack(spacing: 8) {
-                    OllupiMark(size: 32)
-                    Text("Super Agent").font(.headline).foregroundStyle(Color.duskText)
-                        .lineLimit(1).layoutPriority(1)
-                    Spacer(minLength: 0)
-                    modelMenu
-                }
-                .padding(.horizontal, 14).frame(minHeight: 42)
+                modelMenu
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.horizontal, 14)
             }
             if detail.isLoading && !empty {
                 SyncHint(detail.showingCache ? "正在同步最新消息…" : "正在更新对话…")

@@ -9,6 +9,11 @@
 set -e
 cd "$(dirname "$0")"
 
+# Use the Ollupi target's Release build settings for the simulator bundle.
+SETTINGS=objects.A10000000000000000000007.buildSettings
+VERSION=$(plutil -extract "$SETTINGS.MARKETING_VERSION" raw Ollupi.xcodeproj/project.pbxproj)
+BUILD=$(plutil -extract "$SETTINGS.CURRENT_PROJECT_VERSION" raw Ollupi.xcodeproj/project.pbxproj)
+
 TC=/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
 SC=$TC/swiftc
 SD=/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
@@ -44,7 +49,7 @@ TMPDIR=$TD "$SC" -sdk "$SD" -target "$TARGET" -module-cache-path "$MC" \
 
 echo "== bundle =="
 cp "$OUT/libOllupiProtocol.dylib" "$APP/"
-cat > "$APP/Info.plist" <<'PLIST'
+cat > "$APP/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -62,9 +67,9 @@ cat > "$APP/Info.plist" <<'PLIST'
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.12</string>
+	<string>$VERSION</string>
 	<key>CFBundleVersion</key>
-	<string>13</string>
+	<string>$BUILD</string>
 	<key>MinimumOSVersion</key>
 	<string>27.0</string>
 	<key>UIDeviceFamily</key>

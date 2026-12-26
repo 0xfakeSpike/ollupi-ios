@@ -11,29 +11,28 @@ const desktop = resolve(repo, '../ollupi-desktop')
 const brand = join(desktop, 'assets/brand')
 const catalog = join(repo, 'Ollupi/Ollupi/Assets.xcassets')
 const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const art = readFileSync(join(desktop, 'apps/desktop/src/renderer/src/views/common/wolfArt.ts'), 'utf8')
 const read = file => readFileSync(join(brand, file), 'utf8')
-const graphic = key => art.split('export const ' + key + ' = `')[1].split('`')[0]
-const svg = (box, body) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + box + '">' + body + '</svg>'
-const dark = { appearances: [{ appearance: 'luminosity', value: 'dark' }] }
 function contents(dir, data) {
   mkdirSync(dir, {recursive: true})
   writeFileSync(join(dir, 'Contents.json'), JSON.stringify({...data, info: {author: 'xcode', version: 1}}, null, 2) + '\n')
 }
 contents(catalog, {})
-const jobs = []
-function image(name, width, height, light, night) {
-  const dir = join(catalog, name + '.imageset')
-  const images = [light, night].filter(Boolean).map((source, i) => {
-    const filename = name + (i ? '-dark' : '') + '.png'
-    jobs.push({file: join(dir, filename), width, height, source})
-    return {idiom: 'universal', filename, scale: '1x', ...(i ? dark : {})}
-  })
-  contents(dir, {images})
-}
 const emblem = join(catalog, 'DuskEmblem.imageset')
 contents(emblem, {images:[{filename:'mark-dusk.png', idiom:'universal', scale:'1x'}]})
-copyFileSync(join(brand, 'png/mark-dusk-1024.png'), join(emblem, 'mark-dusk.png'))
+const mark = join(brand, 'png/mark-dusk-1024.png')
+copyFileSync(mark, join(emblem, 'mark-dusk.png'))
+
+// Tab bars use the image's intrinsic point size. Keep the full-color emblem at 30 pt.
+const tab = join(catalog, 'DuskTab.imageset')
+mkdirSync(tab, {recursive: true})
+const images = []
+for (const scale of [1, 2, 3]) {
+  const filename = `mark-dusk@${scale}x.png`
+  execFileSync('sips', ['-Z', String(30 * scale), mark, '--out', join(tab, filename)])
+  images.push({idiom: 'universal', scale: `${scale}x`, filename})
+}
+contents(tab, {images, properties: {'template-rendering-intent': 'original'}})
+
 const wordmark = join(catalog,'Wordmark.imageset')
 contents(wordmark, {images:[{filename:'wordmark.svg',idiom:'universal'}], properties:{'preserves-vector-representation':true,'template-rendering-intent':'template'}})
 copyFileSync(join(brand,'wordmark.svg'), join(wordmark,'wordmark.svg'))
@@ -45,20 +44,18 @@ contents(iconDir, {images:[
   {appearances:[{appearance:'luminosity',value:'dark'}],idiom:'universal',platform:'ios',size:'1024x1024',filename:'AppIcon-Dark.png'},
   {appearances:[{appearance:'luminosity',value:'tinted'}],idiom:'universal',platform:'ios',size:'1024x1024',filename:'AppIcon-Tinted.png'},
 ]})
-jobs.push({file:join(iconDir,'AppIcon.png'),width:1024,height:1024,opaque:true,source:read('app-icon-dusk-square.svg')})
-jobs.push({file:join(iconDir,'AppIcon-Dark.png'),width:1024,height:1024,opaque:true,source:read('app-icon-dusk-dark-square.svg')})
-jobs.push({file:join(iconDir,'AppIcon-Tinted.png'),width:1024,height:1024,opaque:true,source:read('app-icon-dusk-tinted-square.svg')})
-// Paper is an iOS background asset, independent of the brand exports.
-const restPaths = read('poses/wolf-rest.svg').replace(/^<svg[^>]*>/,'').split('</svg>')[0]
-const restFigure = (ink,cut) => svg('-14 -12 128 128', '<g fill="' + ink + '" style="--cut:' + cut + '">' + restPaths + '</g>')
-image('Wolf-rest',384,384,restFigure('#3d3768','#fbf9f6'),restFigure('#d6ccf6','#1b1925'))
+const jobs = [
+  {file: join(iconDir, 'AppIcon.png'), source: read('app-icon-dusk-square.svg')},
+  {file: join(iconDir, 'AppIcon-Dark.png'), source: read('app-icon-dusk-dark-square.svg')},
+  {file: join(iconDir, 'AppIcon-Tinted.png'), source: read('app-icon-dusk-tinted-square.svg')},
+]
 
 const temp = mkdtempSync(join(tmpdir(), 'dusk-'))
 try {
   const page = join(temp,'assets.html')
-  const rows = jobs.map(({width,height,opaque,source}) => {
-    const xml = source.replace(/<svg[^>]*>/, tag => tag.replace(/ (width|height)="[^"]+"/g, '').slice(0,-1) + ' width="'+width+'" height="'+height+'">')
-    return '<img data-opaque="'+!!opaque+'" src="data:image/svg+xml;base64,'+Buffer.from(xml).toString('base64')+'">'
+  const rows = jobs.map(({source}) => {
+    const xml = source.replace(/<svg[^>]*>/, tag => tag.replace(/ (width|height)="[^"]+"/g, '').slice(0,-1) + ' width="1024" height="1024">')
+    return '<img src="data:image/svg+xml;base64,'+Buffer.from(xml).toString('base64')+'">'
   })
   writeFileSync(page, '<!doctype html><body>'+rows.join('')+`<script>
     onload = () => {
@@ -66,7 +63,7 @@ try {
         const canvas = document.createElement('canvas')
         canvas.width = img.naturalWidth
         canvas.height = img.naturalHeight
-        const g = canvas.getContext('2d',{alpha:img.dataset.opaque !== 'true'})
+        const g = canvas.getContext('2d',{alpha:false})
         g.drawImage(img,0,0)
         return canvas.toDataURL('image/png').split(',')[1]
       })
@@ -77,7 +74,7 @@ try {
   const data = JSON.parse(result.split('<body>')[1].split('</body>')[0])
   for (const [i,job] of jobs.entries()) {
     const png = Buffer.from(data[i], 'base64')
-    if (png.readUInt32BE(16) !== job.width || png.readUInt32BE(20) !== job.height) throw Error(job.file)
+    if (png.readUInt32BE(16) !== 1024 || png.readUInt32BE(20) !== 1024) throw Error(job.file)
     writeFileSync(job.file, png)
   }
 } finally {
@@ -90,13 +87,15 @@ execFileSync('swift', ['-e', `
 import CoreGraphics
 import ImageIO
 import Foundation
-let file = URL(fileURLWithPath: CommandLine.arguments[1]) as CFURL
-let original = CGImageSourceCreateImageAtIndex(CGImageSourceCreateWithURL(file, nil)!, 0, nil)!
-let rgb = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8,
-                    bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-rgb.draw(original, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
-let png = CGImageDestinationCreateWithURL(file, "public.png" as CFString, 1, nil)!
-CGImageDestinationAddImage(png, rgb.makeImage()!, nil)
-precondition(CGImageDestinationFinalize(png))
-`, join(iconDir,'AppIcon.png')])
+for path in CommandLine.arguments.dropFirst() {
+    let file = URL(fileURLWithPath: path) as CFURL
+    let original = CGImageSourceCreateImageAtIndex(CGImageSourceCreateWithURL(file, nil)!, 0, nil)!
+    let rgb = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8,
+                        bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    rgb.draw(original, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
+    let png = CGImageDestinationCreateWithURL(file, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(png, rgb.makeImage()!, nil)
+    precondition(CGImageDestinationFinalize(png))
+}
+`, ...jobs.map(job => job.file)])
