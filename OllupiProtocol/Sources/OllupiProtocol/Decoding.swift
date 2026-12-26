@@ -48,3 +48,23 @@ extension JSONEncoder {
         ProtocolCoding.makeEncoder()
     }
 }
+
+extension WorkspaceListResult {
+    // Gateways can still list retired workspace kinds (e.g. "radar") from
+    // older databases. Skip only unsupported kinds, never malformed rows.
+    public init(from decoder: Decoder) throws {
+        enum Key: CodingKey { case data, seq, kind }
+        let result = try decoder.container(keyedBy: Key.self)
+        let seq = try result.decode(Int.self, forKey: .seq)
+        var rows = try result.nestedUnkeyedContainer(forKey: .data)
+        var workspaces: [WorkspaceRow] = []
+        while !rows.isAtEnd {
+            let row = try rows.superDecoder()
+            let fields = try row.container(keyedBy: Key.self)
+            let kind = try fields.decode(String.self, forKey: .kind)
+            guard WorkspaceKind(rawValue: kind) != nil else { continue }
+            workspaces.append(try WorkspaceRow(from: row))
+        }
+        self.init(data: workspaces, seq: seq)
+    }
+}

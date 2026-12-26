@@ -25,8 +25,8 @@ private actor Fixture: GatewayTransport {
             result = ["serverInfo": ["name": "fixture", "version": "1"], "protocolSha256": "test"]
         case "model/list": return // A stale connection with no response.
         case "workspace/list":
-            result = ["seq": 1, "data": ["other","w"].map { name -> Object in
-                ["id": name, "name": name, "kind": "project", "environmentId": "e", "providers": Object(),
+            result = ["seq": 1, "data": ["other","legacy","w"].map { name -> Object in
+                ["id": name, "name": name, "kind": name == "legacy" ? "radar" : "project", "environmentId": "e", "providers": Object(),
                  "rootPath": "/", "settings": settings, "createdAt": previous, "updatedAt": name == "w" ? previous : date]
             }]
         case "thread/list":
@@ -117,6 +117,7 @@ private actor Fixture: GatewayTransport {
         for round in 1...2 {
             if round == 2 { await fixture.nextRound() }
             await list.reload(client: client)
+            precondition(list.workspaces.map(\.id) == ["other", "w"])
             for _ in 0..<200 {
                 if await fixture.calls.contains("archive/other"), await cache.page("tail") != nil { break }
                 try await Task.sleep(for: .milliseconds(10))
